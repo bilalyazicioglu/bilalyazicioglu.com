@@ -28,35 +28,31 @@ export function BlogList({ posts }: { posts: BlogListPost[] }) {
   const [filter, setFilter] = useState<Filter>("all");
 
   // Group posts for "all" view:
-  // If multiple posts share the same translationKey, only show one row (preferring Turkish as primary)
+  // If multiple posts share the same translationKey, only show one row, preferring English regardless of input order.
   const allGrouped = useMemo(() => {
     const seenKeys = new Set<string>();
     const result: (BlogListPost & { availableLangs: PostLang[] })[] = [];
 
     const keyLangs = new Map<string, PostLang[]>();
+    const primaryPosts = new Map<string, BlogListPost>();
     for (const post of posts) {
       if (post.translationKey) {
         const list = keyLangs.get(post.translationKey) || [];
         if (!list.includes(post.lang)) list.push(post.lang);
         keyLangs.set(post.translationKey, list);
+        if (!primaryPosts.has(post.translationKey) || post.lang === "en") {
+          primaryPosts.set(post.translationKey, post);
+        }
       }
     }
 
-    // Sort so 'tr' comes before 'en' for primary representative
-    const sorted = [...posts].sort((a, b) => {
-      if (a.translationKey && b.translationKey && a.translationKey === b.translationKey) {
-        return a.lang === "tr" ? -1 : 1;
-      }
-      return 0;
-    });
-
-    for (const post of sorted) {
+    for (const post of posts) {
       if (post.translationKey) {
         if (seenKeys.has(post.translationKey)) continue;
         seenKeys.add(post.translationKey);
         result.push({
-          ...post,
-          availableLangs: keyLangs.get(post.translationKey) || [post.lang],
+          ...(primaryPosts.get(post.translationKey) || post),
+          availableLangs: [...(keyLangs.get(post.translationKey) || [post.lang])].sort(),
         });
       } else {
         result.push({
