@@ -8,7 +8,7 @@
 - npm: https://www.npmjs.com/package/tincan-cli
 - Names: one program, installed as `tincan` from Homebrew, `tincan-chat` from crates.io and `tincan-cli` from npm; the command is `tincan` everywhere. Unrelated to the Tin Can API (xAPI) used in e-learning.
 - Author: Ahmet Bilal Yazıcıoğlu (https://bilalyazicioglu.com)
-- Latest version: 0.4.1
+- Latest version: 0.4.2
 - License: MIT
 
 ## Install
@@ -43,3 +43,7 @@
 - Interface design notes: https://github.com/bilalyazicioglu/tincan-cli/blob/main/docs/wiki/9-Interface-Design.md
 
 Mouse controls: click channels to read their chat without moving your voice call, people to select their volume controls, footer shortcuts to activate them, and audio settings to choose devices or adjust microphone controls. Compact layouts retain useful call and audio status.
+
+A host can save `relay = "relay.example.com"` in config.toml. An explicit `--relay` overrides it; `--no-relay` uses n0 for one session. Joining follows the typed invite. Unreadable configuration and invalid selected relays stop hosting instead of silently using n0.
+
+Section headings use quiet text, with bold emphasis for the focused section; filled badges mark TINCAN and the changing connection state.

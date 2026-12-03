@@ -1,6 +1,6 @@
 # tincan — full reference
 
-> Serverless peer-to-peer voice and text chat for the terminal, written in Rust by Ahmet Bilal Yazıcıoğlu. Open source under the MIT license. Version 0.4.1.
+> Serverless peer-to-peer voice and text chat for the terminal, written in Rust by Ahmet Bilal Yazıcıoğlu. Open source under the MIT license. Version 0.4.2.
 
 - Project page: https://tincan.rs (Turkish: https://tincan.rs/tr)
 - Source: https://github.com/bilalyazicioglu/tincan-cli
@@ -89,3 +89,7 @@ No. iroh's NAT traversal gets through home routers, and falls back to a relay wh
 Yes. It is MIT licensed and there is no paid tier.
 
 Mouse controls: click channels to read their chat without moving your voice call, people to select their volume controls, footer shortcuts to activate them, and audio settings to choose devices or adjust microphone controls. Compact layouts retain useful call and audio status.
+
+A host can save `relay = "relay.example.com"` in config.toml. An explicit `--relay` overrides it; `--no-relay` uses n0 for one session. Joining follows the typed invite. Unreadable configuration and invalid selected relays stop hosting instead of silently using n0.
+
+Section headings use quiet text, with bold emphasis for the focused section; filled badges mark TINCAN and the changing connection state.
