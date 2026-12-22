@@ -137,6 +137,7 @@ describe("terminal edition", () => {
   it.each([
     ["https://bilalyazicioglu.com/", "https://bilalyazicioglu.com/cli"],
     ["https://bilalyazicioglu.com/infra", "https://bilalyazicioglu.com/cli/infra"],
+    ["https://bilalyazicioglu.com/open-source", "https://bilalyazicioglu.com/cli/open-source"],
     ["https://bilalyazicioglu.com/projects", "https://bilalyazicioglu.com/cli/projects"],
     ["https://bilalyazicioglu.com/blog?plain", "https://bilalyazicioglu.com/cli/blog?plain"],
     ["https://tincan.rs/", "https://tincan.rs/cli/tincan"],

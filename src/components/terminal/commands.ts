@@ -67,6 +67,7 @@ const PAGES = [
   { name: "home", href: "/", about: "Landing page" },
   { name: "about", href: "/about", about: "Who I am, CV, experience" },
   { name: "projects", href: "/projects", about: "Everything I have shipped" },
+  { name: "open-source", href: "/open-source", about: "Patches and pull requests" },
   { name: "blog", href: "/blog", about: "Writing" },
   { name: "offline", href: "/offline", about: "Places I have been, books I have read" },
   { name: "infra", href: "/infra", about: "Live stats from the machine serving this site" },
@@ -125,7 +126,7 @@ const ls: Command = {
 
     return {
       lines: [
-        ...PAGES.map((page) => line(`  ${pad(page.name, 12)}${page.about}`)),
+        ...PAGES.map((page) => line(`  ${pad(page.name, 14)}${page.about}`)),
         blank(),
         line("  try 'ls projects' or 'ls blog'", "muted"),
       ],

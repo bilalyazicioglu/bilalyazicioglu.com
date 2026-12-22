@@ -9,6 +9,7 @@
 
 import type { InfraData, Series } from "@/lib/infra-types";
 import type { PostMeta } from "@/lib/blog";
+import { kernelCommit, kernelPatches, mergedPullRequests, pullRequest } from "@/lib/contributions";
 import type { Project } from "@/lib/projects";
 import type { OfflineData } from "@/lib/offline/data";
 import provinces from "@/lib/offline/turkey-provinces.json";
@@ -119,6 +120,7 @@ const bare = (href: string) => new URL(href, siteConfig.url).href.replace(/^http
 const MORE = [
   [SITE, "home"],
   [`${SITE}/projects`, "everything I have shipped"],
+  [`${SITE}/open-source`, "patches and pull requests"],
   [`${SITE}/blog`, "writing"],
   [`${SITE}/infra`, "the machine answering you, live"],
   [`${SITE}/offline`, "places I have been, books I have read"],
@@ -128,7 +130,7 @@ const MORE = [
 function footer(p: Palette, browserUrl: string): string[] {
   return [
     ...heading(p, "More"),
-    ...MORE.map(([url, about]) => `${INDENT}${p.accent(pad(`curl ${url}`, 36))}${p.dim(about)}`),
+    ...MORE.map(([url, about]) => `${INDENT}${p.accent(pad(`curl ${url}`, 38))}${p.dim(about)}`),
     "",
     `${INDENT}${p.dim(`Terminal edition. Full site: ${browserUrl}`)}`,
     `${INDENT}${p.dim("No colours? Add ?plain to the URL.")}`,
@@ -353,6 +355,31 @@ export function renderProjects(projects: Project[], { color }: RenderOptions): s
     if (links.length) lines.push(`${INDENT}  ${links.map((l) => p.accent(l)).join("  ")}`);
   }
   return finish([...lines, ...footer(p, `${siteConfig.url}/projects`)]);
+}
+
+export function renderOpenSource({ color }: RenderOptions): string {
+  const p = palette(color);
+  const lines = heading(p, "Linux kernel");
+  for (const { tree, repository, patches } of kernelPatches) {
+    lines.push(`${INDENT}${p.bold(tree)}  ${p.dim("accepted")}`);
+    for (const patch of patches) {
+      lines.push(...paragraph(patch.title, "    ", p.bold));
+      lines.push(...paragraph(patch.summary, "    "));
+      lines.push(...paragraph(patch.test, "    ", p.dim));
+      lines.push(`    ${p.accent(kernelCommit(repository, patch.sha))}`, "");
+    }
+  }
+
+  lines.push(...heading(p, "Merged pull requests"));
+  for (const { name, repo, pulls } of mergedPullRequests) {
+    lines.push(INDENT + p.bold(name));
+    for (const { number, summary } of pulls) {
+      lines.push(...paragraph(summary, "    "));
+      lines.push(`    ${p.accent(pullRequest(repo, number))}`);
+    }
+    lines.push("");
+  }
+  return finish([...lines, ...footer(p, `${siteConfig.url}/open-source`)]);
 }
 
 export function renderBlog(posts: PostMeta[], { color }: RenderOptions): string {

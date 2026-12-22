@@ -18,6 +18,7 @@ export const CLI_PAGES: Record<string, string> = {
   "/": "/cli",
   "/infra": "/cli/infra",
   "/projects": "/cli/projects",
+  "/open-source": "/cli/open-source",
   "/blog": "/cli/blog",
   "/offline": "/cli/offline",
 };
