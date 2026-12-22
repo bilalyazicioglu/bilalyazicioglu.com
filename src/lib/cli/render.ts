@@ -130,7 +130,7 @@ const MORE = [
 function footer(p: Palette, browserUrl: string): string[] {
   return [
     ...heading(p, "More"),
-    ...MORE.map(([url, about]) => `${INDENT}${p.accent(pad(`curl ${url}`, 36))}${p.dim(about)}`),
+    ...MORE.map(([url, about]) => `${INDENT}${p.accent(pad(`curl ${url}`, 38))}${p.dim(about)}`),
     "",
     `${INDENT}${p.dim(`Terminal edition. Full site: ${browserUrl}`)}`,
     `${INDENT}${p.dim("No colours? Add ?plain to the URL.")}`,
