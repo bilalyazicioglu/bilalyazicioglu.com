@@ -78,6 +78,15 @@ export default async function Home() {
         </p>
       </ManSection>
 
+      <ManSection title="UPSTREAM">
+        <p>
+          Patches for Linux, Telegraf, Grafana Operator and more.{" "}
+          <Link href="/open-source" className={`${manLink} whitespace-nowrap`}>
+            open source →
+          </Link>
+        </p>
+      </ManSection>
+
       <ManSection title="WRITING">
         <ManRows>
           {posts.map((post) => (

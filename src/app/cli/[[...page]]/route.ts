@@ -1,13 +1,13 @@
 import { getAllPosts } from "@/lib/blog";
 import { isTerminalClient } from "@/lib/cli/client";
-import { renderBlog, renderHome, renderInfra, renderOffline, renderProjects, renderTincan } from "@/lib/cli/render";
+import { renderBlog, renderHome, renderInfra, renderOffline, renderOpenSource, renderProjects, renderTincan } from "@/lib/cli/render";
 import { readOffline } from "@/lib/offline/store";
 import { getProjectsWithLiveStars } from "@/lib/github";
 import { cloudflareColo, getInfra } from "@/lib/infra";
 
 /**
  * The terminal edition. The proxy rewrites curl's requests for /, /infra,
- * /projects, /blog, /offline and tincan.rs here; see lib/cli/client.ts.
+ * /projects, /open-source, /blog, /offline and tincan.rs here; see lib/cli/client.ts.
  */
 export const dynamic = "force-dynamic";
 
@@ -36,6 +36,9 @@ export async function GET(request: Request, ctx: RouteContext<"/cli/[[...page]]"
       break;
     case "projects":
       body = renderProjects(await getProjectsWithLiveStars(), options);
+      break;
+    case "open-source":
+      body = renderOpenSource(options);
       break;
     case "blog":
       body = renderBlog(getAllPosts(), options);
