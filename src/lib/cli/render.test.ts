@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { InfraData } from "@/lib/infra-types";
 import type { PostMeta } from "@/lib/blog";
 import { projects } from "@/lib/projects";
-import { oneLanguage, renderBlog, renderHome, renderInfra, renderOffline, renderProjects, renderTincan, sparkline, wrap } from "./render";
+import { oneLanguage, renderBlog, renderHome, renderInfra, renderOffline, renderOpenSource, renderProjects, renderTincan, sparkline, wrap } from "./render";
 import type { Book, Place } from "@/lib/offline/data";
 
 const NOW = Date.parse("2026-10-08T12:00:00Z");
@@ -130,6 +130,7 @@ describe("pages", () => {
     home: (opts: typeof plain) => renderHome({ projects, posts, infra }, opts),
     infra: (opts: typeof plain) => renderInfra(infra, { ...opts, colo: "IST" }),
     projects: (opts: typeof plain) => renderProjects(projects, opts),
+    "open-source": renderOpenSource,
     blog: (opts: typeof plain) => renderBlog(posts, opts),
     tincan: (opts: typeof plain) => renderTincan(projects.find((p) => p.slug === "tincan")!, opts),
     offline: (opts: typeof plain) => renderOffline({ places: offlinePlaces, books: offlineBooks, turkey: { visited: ["TR-07", "TR-06"], lived: ["TR-34"] } }, opts),

@@ -5,7 +5,7 @@ import matter from "gray-matter";
 
 const output = path.resolve("out");
 const read = (name) => fs.readFileSync(path.join(output, name), "utf8");
-for (const name of ["index.html", "about.html", "projects.html", "blog.html", "offline.html", "infra.html", "404.html", "resume.pdf", "robots.txt", "sitemap.xml", "tincan.html", "tincan/tr.html", "tincan/robots.txt", "tincan/sitemap.xml"]) {
+for (const name of ["index.html", "about.html", "projects.html", "open-source.html", "blog.html", "offline.html", "infra.html", "404.html", "resume.pdf", "robots.txt", "sitemap.xml", "tincan.html", "tincan/tr.html", "tincan/robots.txt", "tincan/sitemap.xml"]) {
   assert(fs.statSync(path.join(output, name)).size > 0, `Missing or empty public asset: ${name}`);
 }
 assert(read("infra.html").includes("Cloudflare Workers"));
@@ -17,7 +17,7 @@ for (const name of fs.readdirSync("src/content/blog").filter((name) => name.ends
   assert.equal(fs.existsSync(path.join(output, "blog", `${slug}.html`)), data.draft !== true, `Draft/published export mismatch: ${slug}`);
   assert.equal(posts.some((post) => post.slug === slug), data.draft !== true, `Post index mismatch: ${slug}`);
 }
-for (const page of ["home", "infra", "projects", "blog", "offline", "tincan"]) {
+for (const page of ["home", "infra", "projects", "open-source", "blog", "offline", "tincan"]) {
   assert(read(`cli/${page}`).length > 0, `Missing terminal page: ${page}`);
   assert(!read(`cli/${page}-plain`).includes("\x1b"), `ANSI escaped plain page: ${page}`);
 }
