@@ -84,6 +84,40 @@ describe("tincan.rs", () => {
   });
 });
 
+describe("ternroll subdomain", () => {
+  it("serves the demo at its root, keeping the query", () => {
+    expect(getRewrittenUrl(run("https://ternroll.bilalyazicioglu.com/?ref=reddit"))).toBe(
+      "https://ternroll.bilalyazicioglu.com/ternroll/index.html?ref=reddit"
+    );
+  });
+
+  it("sends the page's own file path back to the root", () => {
+    const res = run("https://ternroll.bilalyazicioglu.com/ternroll/index.html");
+    expect(res.status).toBe(301);
+    expect(getRedirectUrl(res)).toBe("https://ternroll.bilalyazicioglu.com/");
+  });
+
+  it("sends the main site's pages back to the main site", () => {
+    const res = run("https://ternroll.bilalyazicioglu.com/blog?x=1");
+    expect(res.status).toBe(301);
+    expect(getRedirectUrl(res)).toBe("https://bilalyazicioglu.com/blog?x=1");
+  });
+
+  it("301s /ternroll on the main domain to the subdomain", () => {
+    for (const path of ["/ternroll", "/ternroll/", "/ternroll/index.html"]) {
+      const res = run(`https://bilalyazicioglu.com${path}?utm_source=x`);
+      expect(res.status).toBe(301);
+      expect(getRedirectUrl(res)).toBe("https://ternroll.bilalyazicioglu.com/?utm_source=x");
+    }
+  });
+
+  it("treats ternroll.localhost as the subdomain in development", () => {
+    expect(getRewrittenUrl(run("http://ternroll.localhost:3000/"))).toBe(
+      "http://ternroll.localhost:3000/ternroll/index.html"
+    );
+  });
+});
+
 describe("admin surface", () => {
   beforeEach(() => {
     vi.stubEnv("ADMIN_SECRET_SLUG", "hidden-door");
@@ -180,9 +214,12 @@ describe("request counter", () => {
   it("counts requests per site", async () => {
     const [main, tincan] = [await count("main"), await count("tincan")];
     run("https://bilalyazicioglu.com/blog");
+    const ternroll = await count("ternroll");
     run("https://tincan.rs/");
+    run("https://ternroll.bilalyazicioglu.com/");
     expect(await count("main")).toBe(main + 1);
     expect(await count("tincan")).toBe(tincan + 1);
+    expect(await count("ternroll")).toBe(ternroll + 1);
   });
 
   it("does not count /infra polling its own API", async () => {

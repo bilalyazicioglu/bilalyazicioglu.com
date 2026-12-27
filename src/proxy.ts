@@ -4,6 +4,7 @@ import { isAdminRequestAllowed, isSessionAuthorized } from "@/lib/admin-gate";
 import { getAdminConfig, timingSafeCompare } from "@/lib/admin-auth";
 import { siteConfig } from "@/site.config";
 import { TINCAN_URL, isTincanHost } from "@/lib/tincan-host";
+import { TERNROLL_PAGE, TERNROLL_URL, isTernrollHost } from "@/lib/ternroll-host";
 import { httpRequests } from "@/lib/metrics";
 import { INFRA_API_PATH } from "@/lib/infra-types";
 import { CLI_PAGES, CLI_TINCAN_PAGE, wantsText } from "@/lib/cli/client";
@@ -37,7 +38,9 @@ export function proxy(request: NextRequest) {
   // /infra polls its own API every few seconds; counting that would make an
   // open tab look like traffic on the very page that reports it.
   if (path !== INFRA_API_PATH && path !== "/api/status") {
-    httpRequests.inc({ site: isTincanHost(host) ? "tincan" : "main" });
+    httpRequests.inc({
+      site: isTincanHost(host) ? "tincan" : isTernrollHost(host) ? "ternroll" : "main",
+    });
   }
 
   // A page must live at exactly one address. www and the apex serve the same
@@ -85,6 +88,24 @@ export function proxy(request: NextRequest) {
     }
     return NextResponse.redirect(new URL(`${path}${search}`, siteConfig.url), 301);
   }
+  // Ternroll's browser demo lives at ternroll.<domain>. The subdomain shows
+  // only that one self-contained page; anything else on it belongs to the
+  // main site and goes there. /ternroll on the main domain 301s to the
+  // subdomain, so the demo — and the save it keeps in localStorage — has one
+  // origin.
+  if (isTernrollHost(host)) {
+    if (path === "/") {
+      return NextResponse.rewrite(new URL(`${TERNROLL_PAGE}${search}`, request.url));
+    }
+    if (path === "/ternroll" || path.startsWith("/ternroll/")) {
+      return NextResponse.redirect(new URL(`/${search}`, TERNROLL_URL), 301);
+    }
+    return NextResponse.redirect(new URL(`${path}${search}`, siteConfig.url), 301);
+  }
+  if (host === CANONICAL_HOST && (path === "/ternroll" || path.startsWith("/ternroll/"))) {
+    return NextResponse.redirect(new URL(`/${search}`, TERNROLL_URL), 301);
+  }
+
   if (host === `tincan.${CANONICAL_HOST}`) {
     return NextResponse.redirect(new URL(`/${search}`, TINCAN_URL), 301);
   }
