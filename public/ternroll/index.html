@@ -1,0 +1,1210 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 Ternroll contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#edf1f3">
+  <title>Ternroll — a block-rolling puzzle for X4</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m32%205%2017%2010v34L32%2059%2015%2049V15Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23000%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22m15%2015%2017%2010%2017-10M32%2025v34M15%2027l17%2010%2017-10M15%2039l17%2010%2017-10%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E%0A">
+  <style>
+:root {
+  color-scheme: light;
+  --workspace: #edf1f3;
+  --paper: #fff;
+  --ink: #30434d;
+  --muted: #566a76;
+  --line: #ccd5da;
+  --accent: #30434d;
+  font-family: 'Avenir Next', 'Trebuchet MS', sans-serif;
+  color: var(--ink);
+  background: var(--workspace);
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, summary, a { -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+button:focus-visible, summary:focus-visible, canvas:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+[hidden] { display: none !important; }
+.workspace { min-height: 100svh; max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: minmax(330px, 440px) minmax(300px, 420px); gap: clamp(48px, 7vw, 110px); padding: 46px 52px 40px; align-items: center; justify-content: center; }
+.simulator { width: 100%; max-width: 426px; margin: 0 auto; }
+.device-label { display: flex; justify-content: space-between; margin: 0 30px 12px 8px; font-size: 12px; color: var(--muted); }
+.reader { position: relative; background: var(--paper); border: 1px solid #b6c3cb; border-radius: 14px; padding: 15px 15px 9px; margin-right: 22px; box-shadow: 0 10px 24px #30475909; }
+.screen-wrap { position: relative; border: 1px solid #000; background: white; }
+canvas { display: block; width: 100%; height: auto; background: #fff; touch-action: pan-y; }
+.front-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; padding-top: 9px; }
+.front-keys button { border: 1px solid #cad2d6; background: #f7f9fa; border-radius: 4px; min-height: 43px; padding: 3px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.front-keys button span { font-size: 22px; line-height: 1; }
+.front-keys small { font-size: 10px; }
+.front-keys button:hover, .side-keys button:hover { background: #e5ecf0; }
+.front-keys button:active, .side-keys button:active, .key-pressed { background: #c6d4dc !important; }
+.side-keys { position: absolute; right: -23px; top: 38%; display: flex; flex-direction: column; gap: 8px; }
+.side-keys button { width: 22px; height: 56px; background: #f9fbfc; border: 1px solid #8e9fa9; border-left: none; border-radius: 0 4px 4px 0; font-size: 17px; padding: 0; }
+.device-footnote { margin: 17px 22px 0 0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.6; }
+.companion { max-width: 420px; padding: 14px 0; }
+.intro { position: relative; }
+.block-logo { width: 29px; height: 38px; position: absolute; top: 5px; right: 0; }
+h1 { font-family: Georgia, 'Times New Roman', serif; font-size: 54px; font-weight: 400; letter-spacing: -2.5px; margin: 0 0 17px -2px; line-height: 1; }
+.lede { margin: 0; font-size: 25px; letter-spacing: -.5px; line-height: 1.25; font-weight: 400; }
+.intro-copy { max-width: 295px; color: var(--muted); font-size: 13px; line-height: 1.65; margin: 14px 0 28px; }
+.level-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.level-heading h2 { font-size: 15px; font-weight: 600; margin: 0; }
+.level-heading span { font-size: 11px; color: var(--muted); }
+.level-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 14px; }
+.level-list button { height: 43px; background: transparent; border: 1px solid var(--line); border-radius: 5px; position: relative; font-size: 16px; }
+.level-list button:hover { border-color: var(--accent); }
+.level-list button[aria-current="true"] { color: white; background: var(--ink); border-color: var(--ink); }
+.level-list button.completed::after { content: ''; position: absolute; width: 4px; height: 4px; border-radius: 50%; background: currentColor; right: 7px; bottom: 7px; }
+.level-detail { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; margin: 13px 0 24px; min-height: 19px; }
+#level-best { color: var(--muted); text-align: right; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions button { background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 8px 10px; font-size: 12px; }
+.actions button:hover:not(:disabled) { background: white; border-color: var(--accent); }
+#start-button { background: var(--ink); color: white; border-color: var(--ink); }
+#start-button:hover { background: var(--accent); color: white; }
+kbd { display: inline-block; font: inherit; font-size: 10px; border: 1px solid var(--line); border-radius: 3px; padding: 1px 4px; margin-left: 4px; min-width: 17px; text-align: center; color: var(--muted); }
+.message { min-height: 38px; color: var(--accent); margin: 14px 0 8px; font-size: 12px; line-height: 1.6; }
+.motion-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 10px 0; }
+.motion-heading h2 { font-size: 13px; font-weight: 500; margin: 0; }
+.motion-heading span { font-size: 10px; color: var(--muted); text-align: right; }
+.motion-options { display: flex; margin-bottom: 21px; gap: 0; }
+.motion-options button { flex: 1; padding: 8px 10px; font-size: 12px; border: 1px solid var(--line); border-right: 0; background: transparent; }
+.motion-options button:first-child { border-radius: 5px 0 0 5px; }
+.motion-options button:last-child { border-right: 1px solid var(--line); border-radius: 0 5px 5px 0; }
+.motion-options button[aria-pressed="true"] { background: var(--ink); color: white; border-color: var(--ink); }
+.rules { border-top: 1px solid var(--line); padding-top: 16px; }
+.rules summary { font-size: 13px; cursor: pointer; width: fit-content; }
+.rules p { font-size: 12px; line-height: 1.7; color: var(--muted); max-width: 370px; }
+.rules kbd { margin-left: 0; }
+.companion-footer { display: flex; justify-content: space-between; gap: 20px; color: var(--muted); font-size: 10px; margin-top: 24px; }
+.screen-menu { position: absolute; inset: 0; background: #ffffffd9; display: flex; align-items: center; justify-content: center; padding: 7%; color: black; }
+.menu-sheet { width: 100%; max-height: 100%; overflow-y: auto; border: 1px solid black; background: white; padding: 24px 20px; }
+.menu-mark { font-size: 27px; }
+.menu-sheet h2 { font: 23px Arial, sans-serif; margin: 8px 0 15px; }
+.menu-sheet p { font-size: 12px; line-height: 1.5; margin-bottom: 22px; }
+.menu-sheet button { display: block; width: 100%; text-align: left; border: 1px solid black; border-radius: 0; color: black; background: white; padding: 11px 9px; margin: 7px 0; font-size: 12px; }
+.menu-sheet button:focus { color: white; background: black; outline: none; }
+.menu-sheet .menu-help { font-size: 10px; margin: 17px 0 0; }
+@media (min-width: 1400px) { .workspace { padding-top: 55px; padding-bottom: 55px; } }
+@media (max-width: 760px) {
+  .workspace { grid-template-columns: minmax(0, 420px); gap: 34px; padding: 25px 24px 34px; }
+  .simulator { max-width: 390px; }
+  .companion { max-width: 390px; width: 100%; margin: auto; }
+  .intro { display: block; }
+  h1 { font-size: 58px; margin: 0 0 18px; letter-spacing: -3px; }
+  .lede { font-size: 23px; }
+  .intro-copy { grid-column: 1 / -1; margin-bottom: 26px; }
+  .block-logo { display: none; }
+}
+@media (max-width: 360px) {
+  .workspace { padding-left: 14px; padding-right: 14px; }
+  .reader { padding: 10px 10px 7px; }
+  .front-keys small { display: none; }
+}
+</style>
+</head>
+<body>
+  <main class="workspace">
+    <section class="simulator" aria-label="X4 game screen and buttons">
+      <div class="device-label"><span>Xteink X4</span><span>480 × 800</span></div>
+      <div class="reader">
+        <div class="screen-wrap">
+          <canvas id="screen" width="480" height="800" tabindex="0" aria-label="Ternroll block puzzle. Use arrow keys to roll, Z to undo, and Enter for the menu."></canvas>
+          <div id="screen-menu" class="screen-menu" hidden>
+            <div class="menu-sheet" role="dialog" aria-modal="false" aria-labelledby="menu-title">
+              <span class="menu-mark" aria-hidden="true">▰</span>
+              <h2 id="menu-title">Take a breath.</h2>
+              <p>Your game is saved in this browser.</p>
+              <button type="button" data-menu="resume">Resume</button>
+              <button type="button" data-menu="restart">Restart level</button>
+              <button type="button" data-menu="levels">Choose level</button>
+              <p class="menu-help">↑ ↓ Select · Confirm Open · Back Close</p>
+            </div>
+          </div>
+        </div>
+        <div class="front-keys" aria-label="Front buttons">
+          <button type="button" id="back-key" aria-label="Back: undo last move"><span>↶</span><small>Back</small></button>
+          <button type="button" id="confirm-key" aria-label="Confirm: game menu"><span>○</span><small>OK</small></button>
+          <button type="button" data-direction="left" aria-label="Roll left"><span>←</span><small>Left</small></button>
+          <button type="button" data-direction="right" aria-label="Roll right"><span>→</span><small>Right</small></button>
+        </div>
+        <div class="side-keys" aria-label="Side buttons">
+          <button type="button" data-direction="up" aria-label="Roll up">↑</button>
+          <button type="button" data-direction="down" aria-label="Roll down">↓</button>
+        </div>
+      </div>
+      <p class="device-footnote">Use arrow keys and Enter, or the reader buttons.</p>
+    </section>
+
+    <section class="companion" aria-label="Game information">
+      <header class="intro">
+        <svg class="block-logo" viewBox="0 0 72 92" fill="none" aria-hidden="true"><path d="m36 2 29 16v58L36 92 7 76V18Z" fill="white" stroke="currentColor" stroke-width="2"/><path d="m7 18 29 16 29-16M36 34v58M7 37l29 16 29-16M7 57l29 16 29-16" stroke="currentColor" stroke-width="2"/></svg>
+        <h1>Ternroll</h1>
+        <p class="lede">Roll upright<br>into the hole.</p>
+        <p class="intro-copy">A button-controlled puzzle for the Xteink X4.</p>
+      </header>
+
+      <div class="level-heading"><h2>Levels</h2><span id="progress-count">0 / 10 complete</span></div>
+      <div id="level-list" class="level-list" aria-label="Choose a level"></div>
+      <div class="level-detail"><span id="level-name"></span><span id="level-best"></span></div>
+
+      <div class="actions">
+        <button type="button" id="start-button" hidden>Start level <kbd>Enter</kbd></button>
+        <button type="button" id="undo-button">↶ Undo <kbd>Z</kbd></button>
+        <button type="button" id="restart-button">Restart <kbd>R</kbd></button>
+        <button type="button" id="hint-button">Hint <kbd>H</kbd></button>
+      </div>
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+
+      <div class="motion-heading"><h2>Motion</h2><span id="motion-description">Short, stepped movement.</span></div>
+      <div class="motion-options" role="group" aria-label="Motion preference">
+        <button type="button" data-motion="static" aria-pressed="false">Static</button>
+        <button type="button" data-motion="subtle" aria-pressed="true">Subtle</button>
+        <button type="button" data-motion="smooth" aria-pressed="false">Smooth</button>
+      </div>
+
+      <details class="rules">
+        <summary>How to play</summary>
+        <p>The block is one solid 1 × 1 × 3 piece. It covers one tile upright and three tiles lying flat. If any part goes beyond the platform, it falls.</p>
+        <p>You can cross the goal hole while lying flat. To finish, stand upright over it and drop in. If you fall off an edge, use Back to undo.</p>
+        <p>Use <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> or WASD to roll. <kbd>Enter</kbd> opens the menu, restarts after a fall, and advances after a win.</p>
+        <p>Motion runs only after a move. Subtle uses three visual steps; Smooth adds intermediate frames. Static and your system's reduced-motion setting skip animation. X4 refresh cost still needs hardware testing.</p>
+      </details>
+      <footer class="companion-footer"><span>A button-first puzzle for X4</span><span>v0.1 · MIT</span></footer>
+    </section>
+  </main>
+  <script type="module">
+const LENGTH = 3;
+const DIRECTIONS = ['up', 'right', 'down', 'left'];
+const ORIENTATIONS = ['upright', 'east-west', 'north-south'];
+
+function footprint(state) {
+  const width = state.orientation === 'east-west' ? LENGTH : 1;
+  const depth = state.orientation === 'north-south' ? LENGTH : 1;
+  const cells = [];
+  for (let y = 0; y < depth; y++) {
+    for (let x = 0; x < width; x++) cells.push([state.x + x, state.y + y]);
+  }
+  return cells;
+}
+
+function roll(state, direction) {
+  if (!DIRECTIONS.includes(direction)) throw new Error(`Unknown direction: ${direction}`);
+  if (!ORIENTATIONS.includes(state.orientation)) throw new Error('Invalid block orientation');
+  let { x, y, orientation } = state;
+  if (orientation === 'upright') {
+    if (direction === 'right') { x += 1; orientation = 'east-west'; }
+    if (direction === 'left') { x -= LENGTH; orientation = 'east-west'; }
+    if (direction === 'down') { y += 1; orientation = 'north-south'; }
+    if (direction === 'up') { y -= LENGTH; orientation = 'north-south'; }
+  } else if (orientation === 'east-west') {
+    if (direction === 'right') { x += LENGTH; orientation = 'upright'; }
+    if (direction === 'left') { x -= 1; orientation = 'upright'; }
+    if (direction === 'down') y += 1;
+    if (direction === 'up') y -= 1;
+  } else {
+    if (direction === 'down') { y += LENGTH; orientation = 'upright'; }
+    if (direction === 'up') { y -= 1; orientation = 'upright'; }
+    if (direction === 'right') x += 1;
+    if (direction === 'left') x -= 1;
+  }
+  return { x, y, orientation };
+}
+
+function isSupported(level, state) {
+  return footprint(state).every(([x, y]) =>
+    y >= 0 && y < level.rows.length && x >= 0 && x < level.rows[y].length && level.rows[y][x] !== '.'
+  );
+}
+
+function isGoal(level, state) {
+  return state.orientation === 'upright' && state.x === level.goal[0] && state.y === level.goal[1];
+}
+
+function transition(level, state, direction) {
+  const next = roll(state, direction);
+  return { state: next, status: !isSupported(level, next) ? 'fallen' : isGoal(level, next) ? 'won' : 'playing' };
+}
+
+function stateKey(state) {
+  return `${state.x},${state.y},${state.orientation}`;
+}
+
+function initialState(level) {
+  return { x: level.start[0], y: level.start[1], orientation: 'upright' };
+}
+
+function validateLevel(level) {
+  if (!level || !Array.isArray(level.rows) || !level.rows.length) throw new Error('Missing level map');
+  const width = level.rows[0].length;
+  if (!width || level.rows.some(row => typeof row !== 'string' || row.length !== width || /[^.#]/.test(row))) {
+    throw new Error('Map rows must have equal width and contain only . and #');
+  }
+  for (const key of ['start', 'goal']) {
+    if (!Array.isArray(level[key]) || level[key].length !== 2 || !level[key].every(Number.isInteger)) {
+      throw new Error(`${key} coordinates are invalid`);
+    }
+    if (!isSupported(level, { x: level[key][0], y: level[key][1], orientation: 'upright' })) {
+      throw new Error(`${key} must be on the platform`);
+    }
+  }
+  if (level.start[0] === level.goal[0] && level.start[1] === level.goal[1]) throw new Error('Start and goal must differ');
+  return true;
+}
+
+// Breadth-first search finds a shortest solution without storing entire paths per node.
+function solve(level, start = initialState(level)) {
+  const queue = [start];
+  const visited = new Map([[stateKey(start), null]]);
+  for (let head = 0; head < queue.length; head++) {
+    const state = queue[head];
+    if (isGoal(level, state)) {
+      const moves = [];
+      let key = stateKey(state);
+      while (visited.get(key)) {
+        const parent = visited.get(key);
+        moves.push(parent.direction);
+        key = parent.previous;
+      }
+      return moves.reverse();
+    }
+    for (const direction of DIRECTIONS) {
+      const next = roll(state, direction);
+      const key = stateKey(next);
+      if (!isSupported(level, next) || visited.has(key)) continue;
+      visited.set(key, { previous: stateKey(state), direction });
+      queue.push(next);
+    }
+  }
+  return null;
+}
+
+class Game {
+  constructor(level) {
+    validateLevel(level);
+    this.level = level;
+    this.restart();
+  }
+  restart() {
+    this.state = initialState(this.level);
+    this.status = 'playing';
+    this.history = [];
+  }
+  move(direction) {
+    if (this.status !== 'playing') return false;
+    const next = transition(this.level, this.state, direction);
+    this.history.push({ ...this.state });
+    this.state = next.state;
+    this.status = next.status;
+    return true;
+  }
+  undo() {
+    if (!this.history.length) return false;
+    this.state = this.history.pop();
+    this.status = 'playing';
+    return true;
+  }
+  get moves() { return this.history.length; }
+  snapshot() {
+    return { levelId: this.level.id, state: { ...this.state }, history: this.history.map(s => ({ ...s })), status: this.status };
+  }
+  restore(saved) {
+    if (!saved || saved.levelId !== this.level.id || !Array.isArray(saved.history) || saved.history.length > 10000) return false;
+    const validState = state => state && Number.isInteger(state.x) && Number.isInteger(state.y) && ORIENTATIONS.includes(state.orientation);
+    if (!validState(saved.state) || !saved.history.every(validState)) return false;
+    const path = [...saved.history, saved.state];
+    if (stateKey(path[0]) !== stateKey(initialState(this.level))) return false;
+    for (let i = 0; i < path.length; i++) {
+      if (i < path.length - 1 && (!isSupported(this.level, path[i]) || isGoal(this.level, path[i]))) return false;
+      if (i && !DIRECTIONS.some(direction => stateKey(roll(path[i - 1], direction)) === stateKey(path[i]))) return false;
+    }
+    this.state = { ...saved.state };
+    this.history = saved.history.map(s => ({ ...s }));
+    this.status = !isSupported(this.level, this.state) ? 'fallen' : isGoal(this.level, this.state) ? 'won' : 'playing';
+    return true;
+  }
+}
+
+
+// Original levels. Regenerate with npm run levels.
+const LEVELS = [
+  {
+    "id": 1,
+    "name": "Two steps",
+    "tip": "Roll right twice. Stand upright on the hole.",
+    "rows": [
+      ".......",
+      "#######",
+      "#######",
+      "#######",
+      "......."
+    ],
+    "start": [
+      1,
+      2
+    ],
+    "goal": [
+      5,
+      2
+    ],
+    "par": 2
+  },
+  {
+    "id": 2,
+    "name": "Sidestep",
+    "tip": "Roll sideways while lying flat to find a new route.",
+    "rows": [
+      "..#####.",
+      "......#.",
+      "......#.",
+      "......#.",
+      "......#.",
+      "........",
+      "........"
+    ],
+    "start": [
+      6,
+      4
+    ],
+    "goal": [
+      2,
+      0
+    ],
+    "par": 4
+  },
+  {
+    "id": 3,
+    "name": "The turn",
+    "tip": "Roll sideways while lying flat to find a new route.",
+    "rows": [
+      "........",
+      "..####..",
+      "...####.",
+      ".....##.",
+      ".....##.",
+      ".....##.",
+      "........"
+    ],
+    "start": [
+      5,
+      2
+    ],
+    "goal": [
+      2,
+      1
+    ],
+    "par": 6
+  },
+  {
+    "id": 4,
+    "name": "Narrow passage",
+    "tip": "Watch the gaps. You can always undo.",
+    "rows": [
+      "...####.",
+      "...####.",
+      "...#....",
+      "...####.",
+      "...####.",
+      "........",
+      "........"
+    ],
+    "start": [
+      3,
+      1
+    ],
+    "goal": [
+      3,
+      3
+    ],
+    "par": 8
+  },
+  {
+    "id": 5,
+    "name": "Detour",
+    "tip": "Watch the gaps. You can always undo.",
+    "rows": [
+      ".####.#..",
+      ".####.#..",
+      ".##...#..",
+      ".##...#..",
+      "..#####..",
+      ".........",
+      "........."
+    ],
+    "start": [
+      1,
+      1
+    ],
+    "goal": [
+      6,
+      0
+    ],
+    "par": 10
+  },
+  {
+    "id": 6,
+    "name": "Cornered",
+    "tip": "Watch the gaps. You can always undo.",
+    "rows": [
+      ".......##",
+      ".......##",
+      ".......##",
+      "....#####",
+      "....###.#",
+      "...####.#",
+      "....#####",
+      ".....####"
+    ],
+    "start": [
+      4,
+      6
+    ],
+    "goal": [
+      3,
+      5
+    ],
+    "par": 12
+  },
+  {
+    "id": 7,
+    "name": "The long way",
+    "tip": "Watch the gaps. You can always undo.",
+    "rows": [
+      ".....####",
+      "....#####",
+      "....##...",
+      "...####..",
+      "....#####",
+      ".......##",
+      ".......##",
+      ".......##"
+    ],
+    "start": [
+      5,
+      1
+    ],
+    "goal": [
+      3,
+      3
+    ],
+    "par": 14
+  },
+  {
+    "id": 8,
+    "name": "Fine margins",
+    "tip": "Watch the gaps. You can always undo.",
+    "rows": [
+      "..........",
+      ".##.......",
+      ".##...#...",
+      ".######...",
+      ".######...",
+      "......#...",
+      "......####",
+      "......####"
+    ],
+    "start": [
+      5,
+      3
+    ],
+    "goal": [
+      6,
+      2
+    ],
+    "par": 16
+  },
+  {
+    "id": 9,
+    "name": "One step back",
+    "tip": "Watch the gaps. You can always undo.",
+    "rows": [
+      "...####...",
+      "...###....",
+      "...###....",
+      "..####....",
+      "..########",
+      "..###..###",
+      "..########",
+      ".........."
+    ],
+    "start": [
+      8,
+      6
+    ],
+    "goal": [
+      6,
+      0
+    ],
+    "par": 18
+  },
+  {
+    "id": 10,
+    "name": "The final turn",
+    "tip": "Watch the gaps. You can always undo.",
+    "rows": [
+      ".......###",
+      "####...###",
+      "###....###",
+      "########.#",
+      ".....##..#",
+      ".....##..#",
+      "..########",
+      "......####",
+      ".........."
+    ],
+    "start": [
+      3,
+      1
+    ],
+    "goal": [
+      2,
+      6
+    ],
+    "par": 20
+  }
+];
+
+
+// Keep the original storage key so the English rename preserves existing games.
+const SAVE_KEY = 'uc-x4.progress.v1';
+
+function readProgress(storage, levels) {
+  const empty = { levelId: 1, completed: {}, saved: null, motion: 'subtle', briefing: undefined, storageAvailable: true };
+  try {
+    const raw = storage.getItem(SAVE_KEY);
+    if (!raw) return empty;
+    const data = JSON.parse(raw);
+    if (data?.version !== 1) return empty;
+    const completed = {};
+    for (const level of levels) {
+      const value = data.completed?.[level.id];
+      if (Number.isInteger(value) && value >= level.par && value <= 10000) completed[level.id] = value;
+    }
+    return { ...empty, completed, levelId: levels.some(level => level.id === data.levelId) ? data.levelId : 1, saved: data.saved, motion: ['static', 'subtle', 'smooth'].includes(data.motion) ? data.motion : 'subtle', briefing: typeof data.briefing === 'boolean' ? data.briefing : undefined };
+  } catch (error) {
+    return { ...empty, storageAvailable: error instanceof SyntaxError, corrupt: error instanceof SyntaxError };
+  }
+}
+
+function writeProgress(storage, { levelId, completed, saved, motion = 'subtle', briefing }) {
+  try {
+    storage.setItem(SAVE_KEY, JSON.stringify({ version: 1, levelId, completed, saved, motion, briefing }));
+    return true;
+  } catch { return false; }
+}
+
+
+// World axes: x = right, y = down the board, z = up from the platform.
+// Rendering is separate from game rules: an animation never changes a move.
+function blockGeometry(state, { direction, progress = 0, sink = 0 } = {}) {
+  const width = state.orientation === 'east-west' ? 3 : 1;
+  const depth = state.orientation === 'north-south' ? 3 : 1;
+  const height = state.orientation === 'upright' ? 3 : 1;
+  const { x, y } = state;
+  const angle = Math.max(0, Math.min(1, progress)) * Math.PI / 2;
+  const sign = direction === 'left' || direction === 'up' ? -1 : 1;
+  const c = Math.cos(angle * sign), s = Math.sin(angle * sign);
+  const pivotX = direction === 'right' ? x + width : x;
+  const pivotY = direction === 'down' ? y + depth : y;
+  function transform(point) {
+    let [px, py, pz] = point;
+    if (direction === 'left' || direction === 'right') {
+      const dx = px - pivotX;
+      px = pivotX + dx * c + pz * s;
+      pz = -dx * s + pz * c;
+    } else if (direction === 'up' || direction === 'down') {
+      const dy = py - pivotY;
+      py = pivotY + dy * c + pz * s;
+      pz = -dy * s + pz * c;
+    }
+    return [px, py, pz - sink];
+  }
+  const raw = [[x, y, 0], [x + width, y, 0], [x + width, y + depth, 0], [x, y + depth, 0], [x, y, height], [x + width, y, height], [x + width, y + depth, height], [x, y + depth, height]];
+  const vertices = raw.map(transform);
+  const definitions = [
+    { axis: 'z', side: height, indices: [4, 5, 6, 7] },
+    { axis: 'z', side: 0, indices: [0, 3, 2, 1] },
+    { axis: 'y', side: y + depth, indices: [3, 7, 6, 2] },
+    { axis: 'x', side: x + width, indices: [1, 2, 6, 5] },
+    { axis: 'y', side: y, indices: [0, 1, 5, 4] },
+    { axis: 'x', side: x, indices: [0, 4, 7, 3] },
+  ];
+  const faces = definitions.map(face => {
+    const lines = [];
+    for (let unit = 1; unit < 3; unit++) {
+      if (height === 3 && face.axis !== 'z') lines.push(face.axis === 'x' ? [[face.side, y, unit], [face.side, y + depth, unit]] : [[x, face.side, unit], [x + width, face.side, unit]]);
+      if (width === 3 && face.axis !== 'x') lines.push(face.axis === 'z' ? [[x + unit, y, face.side], [x + unit, y + depth, face.side]] : [[x + unit, face.side, 0], [x + unit, face.side, height]]);
+      if (depth === 3 && face.axis !== 'y') lines.push(face.axis === 'z' ? [[x, y + unit, face.side], [x + width, y + unit, face.side]] : [[face.side, y + unit, 0], [face.side, y + unit, height]]);
+    }
+    const points = face.indices.map(index => vertices[index]);
+    const a = points[1].map((value, i) => value - points[0][i]);
+    const b = points[2].map((value, i) => value - points[0][i]);
+    const cross = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const length = Math.hypot(...cross);
+    return { points, lines: lines.map(line => line.map(transform)), normal: cross.map(value => value / length) };
+  });
+  return { vertices, faces };
+}
+
+function clipAboveFloor(points) {
+  if (!points.length) return [];
+  const result = [];
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i], b = points[(i + 1) % points.length];
+    if (a[2] >= 0) result.push(a);
+    if ((a[2] >= 0) !== (b[2] >= 0)) {
+      const t = a[2] / (a[2] - b[2]);
+      result.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0]);
+    }
+  }
+  return result;
+}
+
+
+const MOTION_MODES = ['static', 'subtle', 'smooth'];
+
+const browserClock = {
+  now: () => performance.now(),
+  frame: callback => requestAnimationFrame(callback),
+  cancelFrame: id => cancelAnimationFrame(id),
+  timer: (callback, delay) => setTimeout(callback, delay),
+  cancelTimer: id => clearTimeout(id),
+};
+
+// No idle loop. Subtle schedules exactly two updates after the initial pose.
+class MotionPlayer {
+  constructor(render, clock = browserClock) {
+    this.render = render;
+    this.clock = clock;
+    this.generation = 0;
+    this.handles = [];
+    this.active = false;
+  }
+  cancel(settle = true) {
+    this.generation++;
+    for (const [type, id] of this.handles) {
+      if (type === 'frame') this.clock.cancelFrame(id); else this.clock.cancelTimer(id);
+    }
+    this.handles = [];
+    const wasActive = this.active; this.active = false;
+    if (settle && wasActive) this.render(null);
+  }
+  play(effect, mode = 'subtle', onComplete) {
+    this.cancel(false);
+    if (mode === 'static') { this.render(null); onComplete?.(); return; }
+    this.active = true;
+    const token = this.generation;
+    const duration = effect.kind === 'win' ? 320 : effect.kind === 'fall' ? 240 : 180;
+    const finish = () => {
+      if (token !== this.generation) return;
+      this.handles = []; this.active = false;
+      this.render(null); onComplete?.();
+    };
+    this.render({ ...effect, progress: 0 });
+    if (mode === 'subtle') {
+      this.handles.push(['timer', this.clock.timer(() => {
+        if (token === this.generation) this.render({ ...effect, progress: .5 });
+      }, duration / 2)]);
+      this.handles.push(['timer', this.clock.timer(finish, duration)]);
+      return;
+    }
+    const start = this.clock.now();
+    const tick = now => {
+      if (token !== this.generation) return;
+      const progress = Math.min(1, Math.max(0, (now - start) / duration));
+      if (progress >= 1) finish();
+      else {
+        this.render({ ...effect, progress });
+        this.handles = [['frame', this.clock.frame(tick)]];
+      }
+    };
+    this.handles = [['frame', this.clock.frame(tick)]];
+  }
+}
+
+// Two slow, local highlight cycles, then a static briefing. No repeating timer.
+class BriefingPlayer {
+  constructor(render, clock = browserClock) {
+    this.render = render; this.clock = clock; this.handles = []; this.generation = 0; this.active = false;
+  }
+  stop(settle = true) {
+    this.generation++;
+    for (const handle of this.handles) this.clock.cancelTimer(handle);
+    this.handles = [];
+    const wasActive = this.active; this.active = false;
+    if (settle && wasActive) this.render('both');
+  }
+  play(enabled = true) {
+    this.stop(false);
+    if (!enabled) { this.render('both'); return; }
+    this.active = true;
+    const token = this.generation;
+    this.render('block');
+    for (const [index, cue] of ['goal', 'block', 'goal', 'both'].entries()) {
+      this.handles.push(this.clock.timer(() => {
+        if (token !== this.generation) return;
+        if (cue === 'both') { this.active = false; this.handles = []; }
+        this.render(cue);
+      }, (index + 1) * 650));
+    }
+  }
+}
+
+
+// Canvas coordinates for a 480 × 800 panel. Browser previews measure the real
+// button centers so the legends stay aligned when the simulated reader scales.
+const DEFAULT_CONTROL_ANCHORS = { front: [60, 180, 300, 420], side: [360, 444] };
+
+function measureControlAnchors(canvas, frontButtons, sideButtons) {
+  const panel = canvas.getBoundingClientRect();
+  if (!panel.width || !panel.height) return DEFAULT_CONTROL_ANCHORS;
+  return {
+    front: frontButtons.map(button => {
+      const box = button.getBoundingClientRect();
+      return (box.left + box.width / 2 - panel.left) / panel.width * 480;
+    }),
+    side: sideButtons.map(button => {
+      const box = button.getBoundingClientRect();
+      return (box.top + box.height / 2 - panel.top) / panel.height * 800;
+    }),
+  };
+}
+
+
+
+const INK = '#000';
+const PAPER = '#fff';
+
+function polygon(ctx, points, fill = PAPER, stroke = true) {
+  ctx.beginPath();
+  points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+  if (stroke) { ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke(); }
+}
+
+function hatch(ctx, points, spacing = 6) {
+  ctx.save();
+  ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.clip();
+  const xs = points.map(p => p[0]); const ys = points.map(p => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  ctx.strokeStyle = INK; ctx.lineWidth = .75;
+  for (let x = minX - (maxY - minY); x < maxX + spacing; x += spacing) {
+    ctx.beginPath(); ctx.moveTo(x, maxY); ctx.lineTo(x + maxY - minY, minY); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function label(ctx, value, x, y, size = 18, options = {}) {
+  ctx.font = `${options.bold ? 'bold ' : ''}${size}px ${options.serif ? 'Georgia, serif' : 'Arial, sans-serif'}`;
+  ctx.fillStyle = options.inverse ? PAPER : INK;
+  ctx.textAlign = options.align || 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(value, x, y);
+}
+
+function wrapped(ctx, text, x, y, maxWidth, size = 17, lineHeight = 25) {
+  const words = text.split(' '); let line = ''; let offset = 0;
+  ctx.font = `${size}px Arial, sans-serif`;
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (ctx.measureText(candidate).width > maxWidth && line) { label(ctx, line, x, y + offset, size); line = word; offset += lineHeight; }
+    else line = candidate;
+  }
+  label(ctx, line, x, y + offset, size);
+}
+
+function drawBlock(ctx, project, state, transform = {}, clipFloor = false) {
+  const geometry = blockGeometry(state, transform);
+  const faces = geometry.faces.filter(face => face.normal[0] + face.normal[1] + face.normal[2] * 1.16 > .001);
+  for (const face of faces) {
+    const points = clipFloor ? clipAboveFloor(face.points) : face.points;
+    if (points.length < 3) continue;
+    const projected = points.map(point => project(...point));
+    const light = face.normal[0] * .15 + face.normal[1] * .55 + face.normal[2];
+    polygon(ctx, projected, light < .3 ? INK : PAPER);
+    if (light >= .3 && light < .8) hatch(ctx, projected, 7);
+    ctx.strokeStyle = light < .3 ? PAPER : INK; ctx.lineWidth = 1;
+    for (const line of face.lines) {
+      let [a, b] = line;
+      if (clipFloor) {
+        if (a[2] < 0 && b[2] < 0) continue;
+        if ((a[2] >= 0) !== (b[2] >= 0)) {
+          const t = a[2] / (a[2] - b[2]);
+          const intersection = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0];
+          if (a[2] < 0) a = intersection; else b = intersection;
+        }
+      }
+      const start = project(...a), end = project(...b);
+      ctx.beginPath(); ctx.moveTo(...start); ctx.lineTo(...end); ctx.stroke();
+    }
+  }
+}
+
+function drawGame(canvas, game, { total, completed, hint, effect = null, intro = null, controls = DEFAULT_CONTROL_ANCHORS, storageAvailable = true } = {}) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 480, 800);
+  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, 480, 800);
+  label(ctx, 'Ternroll', 28, 66, 40, { serif: true });
+  label(ctx, `${game.level.id} / ${total}`, 452, 64, 17, { align: 'right' });
+  label(ctx, game.level.name, 28, 104, 19);
+  label(ctx, `${game.moves} ${game.moves === 1 ? 'move' : 'moves'}`, 452, 104, 16, { align: 'right' });
+  ctx.fillStyle = INK; ctx.fillRect(28, 124, 424, 1);
+
+  const level = game.level;
+  const cells = level.rows.flatMap((row, y) => [...row].flatMap((cell, x) => cell !== '.' ? [[x, y]] : []));
+  const xValues = cells.map(([x, y]) => x - y);
+  const yValues = cells.map(([x, y]) => x + y);
+  const minX = Math.min(...xValues) - 1, maxX = Math.max(...xValues) + 1;
+  const minY = Math.min(...yValues), maxY = Math.max(...yValues) + 2;
+  const sx = Math.min(36, 370 / (maxX - minX));
+  const sy = sx * .55;
+  const sz = sx * .95;
+  const originX = 211 - (minX + maxX) / 2 * sx;
+  const originY = 358 - (minY + maxY) / 2 * sy + sz * .6;
+  const project = (x, y, z = 0) => [originX + (x - y) * sx, originY + (x + y) * sy - z * sz];
+
+  for (const [x, y] of cells.sort((a, b) => a[0] + a[1] - b[0] - b[1])) {
+    const top = [project(x, y), project(x + 1, y), project(x + 1, y + 1), project(x, y + 1)];
+    if (level.rows[y + 1]?.[x] !== '#') {
+      const face = [project(x, y + 1), project(x + 1, y + 1), project(x + 1, y + 1, -.16), project(x, y + 1, -.16)];
+      polygon(ctx, face); hatch(ctx, face, 4);
+    }
+    if (level.rows[y]?.[x + 1] !== '#') polygon(ctx, [project(x + 1, y), project(x + 1, y + 1), project(x + 1, y + 1, -.16), project(x + 1, y, -.16)], INK);
+    polygon(ctx, top);
+    if (x === level.goal[0] && y === level.goal[1]) {
+      polygon(ctx, [project(x + .10, y + .10), project(x + .90, y + .10), project(x + .90, y + .90), project(x + .10, y + .90)], INK);
+    }
+  }
+
+  // Every frame rotates around the supporting edge. Endpoints match the rules.
+  ctx.save(); ctx.beginPath(); ctx.rect(10, 166, 460, 390); ctx.clip();
+  if (effect?.kind === 'roll' || effect?.kind === 'fall') {
+    const t = effect.progress;
+    const progress = effect.kind === 'fall' ? Math.min(1, t * 2) : t * t * (3 - 2 * t);
+    const sink = effect.kind === 'fall' ? Math.max(0, t - .3) * 8 : 0;
+    drawBlock(ctx, project, effect.from, { direction: effect.direction, progress, sink });
+  } else if (effect?.kind === 'win') {
+    drawBlock(ctx, project, game.state, { sink: effect.progress * 3.2 }, true);
+  } else if (game.status === 'playing') drawBlock(ctx, project, game.state);
+  ctx.restore();
+
+  if (game.status === 'won' && !effect) {
+    const [gx, gy] = project(level.goal[0] + .5, level.goal[1] + .5);
+    ctx.strokeStyle = PAPER; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(gx - sx * .28, gy); ctx.lineTo(gx - sx * .04, gy + sy * .3); ctx.lineTo(gx + sx * .32, gy - sy * .35); ctx.stroke();
+  }
+
+  if (intro) {
+    // Small corner marks keep the board visible throughout the finite briefing.
+    const points = blockGeometry(game.state).vertices.map(point => project(...point));
+    const left = Math.min(...points.map(point => point[0])) - 7;
+    const right = Math.max(...points.map(point => point[0])) + 7;
+    const top = Math.min(...points.map(point => point[1])) - 7;
+    const bottom = Math.max(...points.map(point => point[1])) + 7;
+    ctx.save();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.25;
+    if (intro.cue === 'block' || intro.cue === 'both') {
+      ctx.beginPath();
+      for (const [x, y, dx, dy] of [[left, top, 1, 1], [right, top, -1, 1], [left, bottom, 1, -1], [right, bottom, -1, -1]]) {
+        ctx.moveTo(x, y + dy * 7); ctx.lineTo(x, y); ctx.lineTo(x + dx * 7, y);
+      }
+      ctx.stroke();
+    }
+    const bx = Math.max(80, Math.min(350, (left + right) / 2));
+    const by = Math.max(185, top - 12);
+    ctx.fillStyle = PAPER; ctx.fillRect(bx - 18, by - 15, 36, 20);
+    label(ctx, 'You', bx, by, 13, { align: 'center' });
+    const [gx, gy] = level.goal;
+    if (intro.cue === 'goal' || intro.cue === 'both') {
+      const goalOutline = [project(gx - .12, gy - .12), project(gx + 1.12, gy - .12), project(gx + 1.12, gy + 1.12), project(gx - .12, gy + 1.12)];
+      ctx.beginPath(); goalOutline.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.stroke();
+    }
+    const [cx, cy] = project(gx + .5, gy + .5);
+    const obstacles = [...cells.map(([x, y]) => {
+      const tile = [project(x, y), project(x + 1, y), project(x + 1, y + 1), project(x, y + 1)];
+      return { left: Math.min(...tile.map(p => p[0])), right: Math.max(...tile.map(p => p[0])), top: Math.min(...tile.map(p => p[1])), bottom: Math.max(...tile.map(p => p[1])) };
+    }), { left, right, top, bottom }];
+    const candidates = [];
+    for (const distance of [42, 64, 86]) for (const [dx, dy] of [[1, .2], [-1, .2], [0, 1], [0, -1]]) {
+      const x = Math.max(43, Math.min(375, cx + dx * distance));
+      const y = Math.max(184, Math.min(537, cy + dy * distance));
+      let score = distance * .02;
+      for (const obstacle of obstacles) score += Math.max(0, Math.min(x + 20, obstacle.right) - Math.max(x - 20, obstacle.left)) * Math.max(0, Math.min(y + 4, obstacle.bottom) - Math.max(y - 14, obstacle.top));
+      candidates.push({ x, y, score });
+    }
+    const tag = candidates.sort((a, b) => a.score - b.score)[0];
+    ctx.fillStyle = PAPER; ctx.fillRect(tag.x - 20, tag.y - 15, 40, 20);
+    label(ctx, 'Goal', tag.x, tag.y, 13, { align: 'center' });
+    ctx.restore();
+  }
+
+  if (intro) {
+    label(ctx, 'Stand upright on the hole.', 240, 612, 20, { align: 'center' });
+    if (level.id === 1) label(ctx, 'Try two rolls to the right.', 240, 641, 15, { align: 'center' });
+  } else if (game.status !== 'playing') {
+    const won = game.status === 'won';
+    if (won) {
+      ctx.fillStyle = INK; ctx.fillRect(193, 553, 94, 23);
+      label(ctx, 'Complete', 240, 570, 12, { align: 'center', inverse: true });
+    }
+    label(ctx, won ? 'Perfect fit.' : 'Off the edge.', 240, 612, 28, { align: 'center' });
+    label(ctx, won ? `${game.moves} moves${game.moves === level.par ? ', optimal' : `, minimum ${level.par}`}` : 'Undo your last move or try again.', 240, 644, 16, { align: 'center' });
+  } else {
+    if (hint) wrapped(ctx, hint, 36, 612, 400, 17, 24);
+    else label(ctx, `Minimum ${level.par} moves`, 240, 620, 14, { align: 'center' });
+  }
+  // The side labels sit at the same height as the physical side-button centers.
+  for (const [index, text] of (intro ? ['Up', 'Down'] : ['↑', '↓']).entries()) {
+    const y = controls.side[index];
+    ctx.fillStyle = PAPER; ctx.fillRect(412, y - 14, 68, 28);
+    label(ctx, text, 460, y + 4, intro ? 13 : 18, { align: 'right' });
+    ctx.strokeStyle = INK; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(470, y); ctx.lineTo(479, y); ctx.stroke();
+  }
+
+  if (!storageAvailable) label(ctx, 'Saving unavailable', 240, 692, 12, { align: 'center' });
+  ctx.fillStyle = INK; ctx.fillRect(28, 725, 424, 1);
+  const actions = [intro ? 'Menu' : 'Undo', intro ? 'Start' : game.status === 'won' ? (level.id === total ? 'Levels' : 'Next') : game.status === 'fallen' ? 'Retry' : 'Menu', '←', '→'];
+  for (let index = 0; index < 4; index++) {
+    const x = controls.front[index];
+    label(ctx, actions[index], x, 760, index > 1 ? 22 : 16, { align: 'center' });
+    ctx.strokeStyle = INK; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, 779); ctx.lineTo(x, 798); ctx.stroke();
+  }
+}
+
+
+
+const canvas = document.querySelector('#screen');
+const message = document.querySelector('#message');
+const levelList = document.querySelector('#level-list');
+const menu = document.querySelector('#screen-menu');
+const sheet = menu.querySelector('.menu-sheet');
+const reader = document.querySelector('.reader');
+const frontButtons = [...document.querySelectorAll('.front-keys button')];
+const sideButtons = [...document.querySelectorAll('.side-keys button')];
+let controlAnchors = DEFAULT_CONTROL_ANCHORS;
+let storage;
+try { storage = window.localStorage; } catch { storage = { getItem() { throw new Error('Storage unavailable'); } }; }
+const progress = readProgress(storage, LEVELS);
+let currentIndex = LEVELS.findIndex(level => level.id === progress.levelId);
+let game = new Game(LEVELS[currentIndex]);
+let hint = '';
+let menuMode = 'pause';
+let menuIndex = 0;
+let visualEffect = null;
+let introActive = false;
+let introCue = 'both';
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const motionPlayer = new MotionPlayer(effect => { visualEffect = effect; renderScreen(); });
+const briefingPlayer = new BriefingPlayer(cue => { introCue = cue; if (introActive) renderScreen(); });
+if (progress.saved && !game.restore(progress.saved)) progress.corrupt = true;
+introActive = game.status === 'playing' && game.moves === 0 && progress.briefing !== false;
+
+function announce(text) { message.textContent = text; }
+function save() {
+  progress.levelId = game.level.id;
+  progress.saved = game.snapshot();
+  progress.briefing = introActive;
+  progress.storageAvailable = writeProgress(storage, progress);
+}
+function renderScreen() {
+  drawGame(canvas, game, { total: LEVELS.length, completed: Object.keys(progress.completed).length, hint, effect: visualEffect, intro: introActive ? { cue: introCue } : null, controls: controlAnchors, storageAvailable: progress.storageAvailable });
+}
+function update() {
+  renderScreen();
+  document.querySelector('#level-name').textContent = game.level.name;
+  const best = progress.completed[game.level.id];
+  document.querySelector('#level-best').textContent = best ? `Best ${best} · Minimum ${game.level.par} moves` : `Minimum ${game.level.par} moves`;
+  document.querySelector('#progress-count').textContent = `${Object.keys(progress.completed).length} / ${LEVELS.length} complete`;
+  document.querySelector('#undo-button').disabled = introActive || !game.history.length;
+  document.querySelector('#hint-button').disabled = introActive || game.status !== 'playing';
+  document.querySelector('#start-button').hidden = !introActive;
+  reader.classList.toggle('show-control-guide', introActive);
+  document.querySelector('#back-key').setAttribute('aria-label', introActive ? 'Back: open menu' : 'Back: undo last move');
+  document.querySelector('#confirm-key').setAttribute('aria-label', introActive ? 'Confirm: start level' : game.status === 'won' ? 'Confirm: next level or level selection' : game.status === 'fallen' ? 'Confirm: retry level' : 'Confirm: game menu');
+  const stateDescription = game.status === 'won' ? 'Level complete.' : game.status === 'fallen' ? 'The block fell off the edge.' : introActive ? 'Level briefing. Front left and right buttons roll sideways; side up and down buttons roll forward and back. Back opens the menu. Press Confirm or Enter to start.' : 'Use arrow keys to roll.';
+  canvas.setAttribute('aria-label', `Level ${game.level.id}: ${game.level.name}. ${game.moves} ${game.moves === 1 ? 'move' : 'moves'}. Block at column ${game.state.x + 1}, row ${game.state.y + 1}, ${game.state.orientation === 'upright' ? 'upright' : 'flat'}. Goal at column ${game.level.goal[0] + 1}, row ${game.level.goal[1] + 1}. ${stateDescription}`);
+  for (const button of levelList.children) {
+    const id = Number(button.dataset.level);
+    button.setAttribute('aria-current', String(id === game.level.id));
+    button.classList.toggle('completed', Boolean(progress.completed[id]));
+    button.setAttribute('aria-label', `Level ${id}: ${LEVELS[id - 1].name}${progress.completed[id] ? ', complete' : ''}`);
+  }
+  const descriptions = { static: 'Instant moves. No animation.', subtle: 'Short, stepped movement.', smooth: 'Fluid movement after each move.' };
+  document.querySelector('#motion-description').textContent = reducedMotion.matches ? 'Off: system reduced-motion setting.' : descriptions[progress.motion];
+  for (const button of document.querySelectorAll('[data-motion]')) button.setAttribute('aria-pressed', String(button.dataset.motion === progress.motion));
+}
+function commit() { save(); update(); }
+function loadLevel(index) {
+  motionPlayer.cancel(false); visualEffect = null;
+  briefingPlayer.stop(false); introActive = true; introCue = 'both';
+  currentIndex = index; game = new Game(LEVELS[index]); hint = '';
+  announce(`Level ${index + 1}: ${game.level.name}. ${game.level.tip}`);
+  closeMenu(); commit();
+  briefingPlayer.play(!reducedMotion.matches && progress.motion !== 'static');
+}
+function beginLevel() {
+  briefingPlayer.stop(false); introActive = false; introCue = 'both';
+  closeMenu();
+  announce('Your move. Roll the block onto the goal, upright.');
+  commit(); canvas.focus({ preventScroll: true });
+}
+function showControls() {
+  motionPlayer.cancel(false); visualEffect = null; introActive = true; introCue = 'both';
+  closeMenu(); commit();
+  announce('Front buttons: left and right. Side buttons: up and down. Press Confirm to play.');
+  briefingPlayer.play(!reducedMotion.matches && progress.motion !== 'static');
+}
+function move(direction) {
+  if (!menu.hidden) { navigateMenu(direction === 'up' || direction === 'left' ? -1 : 1); return; }
+  if (introActive) { announce('Press Confirm or Enter to start. Front buttons roll left/right; side buttons roll up/down.'); return; }
+  if (game.status !== 'playing') return;
+  motionPlayer.cancel(false); visualEffect = null;
+  const from = { ...game.state };
+  hint = '';
+  if (!game.move(direction)) return;
+  if (game.status === 'won') {
+    const best = progress.completed[game.level.id];
+    if (!best || game.moves < best) progress.completed[game.level.id] = game.moves;
+    announce(Object.keys(progress.completed).length === LEVELS.length ? 'All ten levels complete. Replay a level to improve your best.' : `${game.level.name} complete! ${game.moves} moves. ${game.level.id === LEVELS.length ? 'Press Confirm to choose a level.' : 'Press Confirm for the next level.'}`);
+  } else if (game.status === 'fallen') announce('Off the edge. Press Back to undo or Confirm to try again.');
+  else announce('');
+  commit();
+  const mode = reducedMotion.matches ? 'static' : progress.motion;
+  motionPlayer.play({ kind: game.status === 'fallen' ? 'fall' : 'roll', from, direction }, mode, game.status === 'won' ? () => motionPlayer.play({ kind: 'win' }, mode) : undefined);
+}
+function undo() {
+  if (!menu.hidden) { if (menuMode === 'levels') openMenu('pause'); else closeMenu(); return; }
+  if (introActive) { openMenu(); return; }
+  motionPlayer.cancel(false); visualEffect = null;
+  hint = '';
+  if (game.undo()) { announce('Last move undone.'); commit(); }
+}
+function restart() { motionPlayer.cancel(false); briefingPlayer.stop(false); introActive = false; visualEffect = null; game.restart(); hint = ''; closeMenu(); announce('Level restarted.'); commit(); }
+function showHint() {
+  if (introActive || game.status !== 'playing') return;
+  const path = solve(game.level, game.state);
+  const names = { up: 'up', right: 'right', down: 'down', left: 'left' };
+  hint = path?.length ? `Roll ${names[path[0]]}. Shortest route from here: ${path.length} ${path.length === 1 ? 'move' : 'moves'}.` : 'No route from here. Try undoing a move.';
+  announce(hint); update();
+}
+function menuButtons() { return [...sheet.querySelectorAll('button')]; }
+function navigateMenu(delta) {
+  const buttons = menuButtons();
+  menuIndex = (menuIndex + delta + buttons.length) % buttons.length;
+  buttons[menuIndex].focus({ preventScroll: true });
+  buttons[menuIndex].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function openMenu(mode = 'pause') {
+  motionPlayer.cancel(); briefingPlayer.stop();
+  menuMode = mode; menuIndex = mode === 'levels' ? currentIndex : 0;
+  sheet.replaceChildren();
+  const title = document.createElement('h2'); title.id = 'menu-title'; title.textContent = mode === 'levels' ? 'Choose a level.' : 'Take a breath.'; sheet.append(title);
+  if (mode === 'pause') {
+    const note = document.createElement('p'); note.textContent = progress.storageAvailable ? 'Your game is saved in this browser.' : 'Saving is unavailable. You can keep playing this session.'; sheet.append(note);
+    for (const [action, text] of [['resume', 'Resume'], ['restart', 'Restart level'], ['levels', 'Choose level'], ...(game.status === 'playing' ? [['controls', 'Show controls']] : [])]) {
+      const button = document.createElement('button'); button.type = 'button'; button.dataset.menu = action; button.textContent = text; sheet.append(button);
+    }
+  } else {
+    for (const level of LEVELS) {
+      const button = document.createElement('button'); button.type = 'button'; button.dataset.menuLevel = level.id;
+      button.textContent = `${level.id}. ${level.name}${progress.completed[level.id] ? ' ✓' : ''}`; sheet.append(button);
+    }
+  }
+  const help = document.createElement('p'); help.className = 'menu-help'; help.textContent = '↑ ↓ Select · Confirm Open · Back Close'; sheet.append(help);
+  menu.hidden = false; menuButtons()[menuIndex].focus({ preventScroll: true });
+}
+function closeMenu() { menu.hidden = true; canvas.focus({ preventScroll: true }); }
+function confirm() {
+  if (!menu.hidden) { menuButtons()[menuIndex].click(); return; }
+  if (introActive) { beginLevel(); return; }
+  motionPlayer.cancel();
+  if (game.status === 'fallen') restart();
+  else if (game.status === 'won') { if (currentIndex + 1 < LEVELS.length) loadLevel(currentIndex + 1); else openMenu('levels'); }
+  else openMenu();
+}
+
+for (const level of LEVELS) {
+  const button = document.createElement('button'); button.type = 'button'; button.dataset.level = level.id; button.textContent = level.id;
+  button.addEventListener('click', () => loadLevel(level.id - 1)); levelList.append(button);
+}
+for (const button of document.querySelectorAll('[data-direction]')) button.addEventListener('click', () => move(button.dataset.direction));
+document.querySelector('#back-key').addEventListener('click', undo);
+document.querySelector('#confirm-key').addEventListener('click', confirm);
+document.querySelector('#undo-button').addEventListener('click', undo);
+document.querySelector('#restart-button').addEventListener('click', restart);
+document.querySelector('#hint-button').addEventListener('click', showHint);
+document.querySelector('#start-button').addEventListener('click', beginLevel);
+for (const button of document.querySelectorAll('[data-motion]')) button.addEventListener('click', () => {
+  motionPlayer.cancel(); briefingPlayer.stop(); introCue = 'both'; progress.motion = button.dataset.motion; commit();
+  if (introActive) briefingPlayer.play(!reducedMotion.matches && progress.motion !== 'static');
+  announce(`Motion: ${progress.motion}.${reducedMotion.matches ? ' Animation is disabled by your system preference.' : ''}`);
+});
+reducedMotion.addEventListener('change', () => { motionPlayer.cancel(); briefingPlayer.stop(); introCue = 'both'; update(); });
+sheet.addEventListener('click', event => {
+  const button = event.target.closest('button'); if (!button) return;
+  if (button.dataset.menuLevel) loadLevel(Number(button.dataset.menuLevel) - 1);
+  else if (button.dataset.menu === 'resume') closeMenu();
+  else if (button.dataset.menu === 'restart') restart();
+  else if (button.dataset.menu === 'levels') openMenu('levels');
+  else if (button.dataset.menu === 'controls') showControls();
+});
+sheet.addEventListener('focusin', event => { const index = menuButtons().indexOf(event.target); if (index >= 0) menuIndex = index; });
+
+window.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
+  const direction = { ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left', w: 'up', d: 'right', s: 'down', a: 'left' }[event.key];
+  if (direction) { event.preventDefault(); move(direction); return; }
+  if (event.key === 'Escape' || event.key.toLowerCase() === 'z' || event.key === 'Backspace') { event.preventDefault(); undo(); }
+  else if (event.key === 'Enter') {
+    event.preventDefault();
+    // Enter on a real HTML control keeps that control's normal activation.
+    if (event.target.tagName === 'BUTTON' && menu.hidden) event.target.click(); else confirm();
+  } else if (menu.hidden && event.key.toLowerCase() === 'r') { event.preventDefault(); restart(); }
+  else if (menu.hidden && event.key.toLowerCase() === 'h') { event.preventDefault(); showHint(); }
+  else if (!menu.hidden && event.key === 'Tab') { event.preventDefault(); navigateMenu(event.shiftKey ? -1 : 1); }
+});
+window.addEventListener('pagehide', () => { motionPlayer.cancel(); briefingPlayer.stop(); visualEffect = null; save(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { motionPlayer.cancel(); briefingPlayer.stop(); } });
+const controlObserver = new ResizeObserver(() => {
+  controlAnchors = measureControlAnchors(canvas, frontButtons, sideButtons);
+  renderScreen();
+});
+controlObserver.observe(reader);
+controlAnchors = measureControlAnchors(canvas, frontButtons, sideButtons);
+update();
+if (progress.corrupt) announce('The saved game could not be loaded. Start again from this level.');
+else if (!progress.storageAvailable) announce('Browser storage is unavailable. Progress will last for this session.');
+else if (introActive) announce('Find your block and the goal hole. Press Confirm or Enter to start.');
+else if (progress.saved) announce('Welcome back. Pick up where you left off.');
+else announce('First level: roll right twice.');
+if (introActive) briefingPlayer.play(!reducedMotion.matches && progress.motion !== 'static');
+</script>
+</body>
+</html>
