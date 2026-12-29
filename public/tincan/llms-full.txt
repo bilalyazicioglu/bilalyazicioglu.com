@@ -1,6 +1,6 @@
 # tincan — full reference
 
-> Serverless peer-to-peer voice and text chat for the terminal, written in Rust by Ahmet Bilal Yazıcıoğlu. Open source under the MIT license. Version 0.4.2.
+> Serverless peer-to-peer voice and text chat for the terminal, written in Rust by Ahmet Bilal Yazıcıoğlu. Open source under the MIT license. Version 0.4.3.
 
 - Project page: https://tincan.rs (Turkish: https://tincan.rs/tr)
 - Source: https://github.com/bilalyazicioglu/tincan-cli
@@ -93,3 +93,5 @@ Mouse controls: click channels to read their chat without moving your voice call
 A host can save `relay = "relay.example.com"` in config.toml. An explicit `--relay` overrides it; `--no-relay` uses n0 for one session. Joining follows the typed invite. Unreadable configuration and invalid selected relays stop hosting instead of silently using n0.
 
 Section headings use quiet text, with bold emphasis for the focused section; filled badges mark TINCAN and the changing connection state.
+
+The name given with `--name` is saved in config.toml and used the next time you host or join without it. Moving the mouse over the terminal keeps you from being marked away after five minutes; `/afk` stays until you undo it.
