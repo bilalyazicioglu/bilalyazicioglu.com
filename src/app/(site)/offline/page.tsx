@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ManSection, manLink } from "@/components/Man";
 import { PageHeader } from "@/components/PageHeader";
@@ -9,18 +8,16 @@ import { readOffline } from "@/lib/offline/store";
 import { tally } from "@/lib/offline/shelf";
 import provinceShapes from "@/lib/offline/turkey-provinces.json";
 import map from "@/lib/offline/world-map.json";
-import { siteConfig } from "@/site.config";
+import { pageMetadata } from "@/lib/site-pages";
 
 // The fallback deployment publishes the content committed to this branch.
 export const dynamic = "force-static";
 
-export const metadata: Metadata = {
-  title: "Offline",
-  description: "Places I have been and books I have read, away from the keyboard.",
-  alternates: {
-    canonical: `${siteConfig.url}/offline`,
-  },
-};
+export const metadata = pageMetadata(
+  "/offline",
+  "Offline",
+  "Places I’ve been and books I’ve read, away from the keyboard."
+);
 
 export default function OfflinePage() {
   const { places, books, turkey } = readOffline();

@@ -3,19 +3,24 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { Project, ProjectCategory } from "@/lib/projects";
+import type { Lang } from "@/site.config";
 import { ManSection, manLink } from "@/components/Man";
 
-const categories: (ProjectCategory | "All")[] = ["All", "Open Source", "Private"];
+const categories: (ProjectCategory | "All")[] = ["All", "Public", "Hardware", "Private"];
 
-/** "https://github.com/a/b" → "github.com/a/b": what the link is, at a glance. */
-const bare = (href: string) => href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+const labels = {
+  en: { All: "all", Public: "public repo", Hardware: "hardware", Private: "private" },
+  tr: { All: "tümü", Public: "herkese açık", Hardware: "donanım", Private: "özel" },
+};
 
-function ProjectLink({ href, children }: { href: string; children: React.ReactNode }) {
+function ProjectLink({ href, children, siteOnly }: { href: string; children: React.ReactNode; siteOnly?: boolean }) {
   const external = /^https?:\/\//.test(href);
   return (
     <Link
       href={href}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      prefetch={siteOnly ? false : undefined}
+      rel={siteOnly ? "nofollow" : external ? "noopener noreferrer" : undefined}
+      target={external ? "_blank" : undefined}
       className={`${manLink} break-all`}
     >
       {children}
@@ -23,43 +28,38 @@ function ProjectLink({ href, children }: { href: string; children: React.ReactNo
   );
 }
 
-function Entry({ project }: { project: Project }) {
-  const meta = [
-    project.private ? "private" : "open source",
-    ...project.badges,
-  ]
-    .map((m) => m.toLowerCase())
-    .filter((m, i, all) => all.indexOf(m) === i);
+function Entry({ project, lang }: { project: Project; lang: Lang }) {
+  const link = project.siteOnly
+    ? (lang === "tr" ? "proje notları (EN)" : "project notes")
+    : project.href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
   return (
-    <li className="flex flex-col gap-1.5 border-t border-ink/15 py-5 first:border-t-0 first:pt-1">
+    <div data-nosnippet={project.siteOnly || undefined} className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 className="font-bold">{project.name}</h2>
-        <p className="text-[13px] text-muted">{meta.join(", ")}</p>
+        <h3 className="font-bold">{project.name}</h3>
+        <p className="text-[13px] text-muted">{labels[lang][project.category]}</p>
       </div>
       <p className="max-w-[64ch] font-body text-[15px] leading-relaxed">{project.description}</p>
-      <dl className="flex flex-wrap gap-x-5 gap-y-0.5 text-[13px]">
-        {project.stats.map((stat) => (
-          <div key={stat.label} className="flex gap-1.5">
-            <dt className="text-muted lowercase">{stat.label}</dt>
-            <dd>{stat.value}</dd>
-          </div>
-        ))}
-      </dl>
-      {(project.href || project.repo) && (
-        <p className="flex flex-wrap gap-x-5 text-[13.5px]">
-          {project.href && <ProjectLink href={project.href}>{bare(project.href)}</ProjectLink>}
-          {project.repo && project.repo !== project.href && (
-            <ProjectLink href={project.repo}>source</ProjectLink>
-          )}
-        </p>
+      {project.stats.length > 0 && (
+        <dl className="flex flex-wrap gap-x-5 gap-y-0.5 text-[13px]">
+          {project.stats.map((stat) => (
+            <div key={stat.label} className="flex gap-1.5">
+              <dt className="text-muted lowercase">{stat.label}</dt>
+              <dd>{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
-      {!project.href && <p className="text-[13.5px] text-muted">Private, so there is no public link.</p>}
-    </li>
+      <p className="flex flex-wrap gap-x-5 text-[13.5px]">
+        <ProjectLink href={project.href} siteOnly={project.siteOnly}>{link}</ProjectLink>
+        {project.repo && <ProjectLink href={project.repo}>{lang === "tr" ? "kaynak kodu" : "source"}</ProjectLink>}
+      </p>
+    </div>
   );
 }
 
-export function ProjectsExplorer({ projects }: { projects: Project[] }) {
+export function ProjectsExplorer({ projects, lang }: { projects: Project[]; lang: Lang }) {
+  const tr = lang === "tr";
   const [category, setCategory] = useState<(typeof categories)[number]>("All");
   const [query, setQuery] = useState("");
 
@@ -71,19 +71,20 @@ export function ProjectsExplorer({ projects }: { projects: Project[] }) {
     [projects]
   );
 
-  // The featured project leads, whatever the filter; the rest keep their order.
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return [...projects]
-      .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)))
+    return projects
       .filter((project) => category === "All" || project.category === category)
-      .filter((project) => project.name.toLowerCase().includes(q));
+      .filter((project) => [project.name, project.slug].some((name) => name.toLowerCase().includes(q)));
   }, [category, query, projects]);
 
+  const current = filtered.filter((p) => !p.older);
+  const older = filtered.filter((p) => p.older);
+
   return (
-    <ManSection title="PROJECTS">
+    <ManSection title={tr ? "PROJELER" : "PROJECTS"}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-[13.5px]">
-        <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-x-4 gap-y-1">
+        <div role="group" aria-label={tr ? "Kategoriye göre filtrele" : "Filter by category"} className="flex flex-wrap gap-x-4 gap-y-1">
           {categories.map((cat) => (
             <button
               key={cat}
@@ -94,7 +95,7 @@ export function ProjectsExplorer({ projects }: { projects: Project[] }) {
                 category === cat ? "text-ink underline decoration-accent" : "text-muted hover:text-ink"
               }`}
             >
-              {cat.toLowerCase()} ({counts[cat]})
+              {labels[lang][cat]} ({counts[cat]})
             </button>
           ))}
         </div>
@@ -105,21 +106,37 @@ export function ProjectsExplorer({ projects }: { projects: Project[] }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="name"
+            placeholder={tr ? "ad" : "name"}
             className="w-36 border-b border-ink/25 bg-transparent px-0.5 text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none"
           />
         </label>
       </div>
 
-      {filtered.length > 0 ? (
+      {current.length > 0 && (
         <ul>
-          {filtered.map((project) => (
-            <Entry key={project.slug} project={project} />
+          {current.map((project) => (
+            <li key={project.slug} className="border-t border-ink/15 py-5 first:border-t-0 first:pt-1">
+              <Entry project={project} lang={lang} />
+            </li>
           ))}
         </ul>
-      ) : (
+      )}
+      {older.length > 0 && (
+        <section className="mt-5">
+          <h3 className="font-bold">{tr ? "ESKİ PROJELER" : "OLDER PROJECTS"}</h3>
+          <ul className="mt-2 space-y-2">
+            {older.map((project) => (
+              <li key={project.slug}>
+                <ProjectLink href={project.href}>{project.name}</ProjectLink>
+                <span className="ml-2 text-muted">{project.description}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!filtered.length && (
         <p className="py-6 text-muted">
-          No project matches &ldquo;{query}&rdquo;. Clear the search or pick another category.
+          {tr ? "Bu aramayla eşleşen proje yok." : "No projects match this search."}
         </p>
       )}
     </ManSection>

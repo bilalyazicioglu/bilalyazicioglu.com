@@ -121,6 +121,10 @@ const worker = {
       headers.set("Content-Type", "text/plain; charset=utf-8");
       headers.set("X-Robots-Tag", "noindex");
     }
+    // The homeserver sends this from next.config.ts, which a static export ignores.
+    if (/^\/(projects\/)?ball-balancing-robot(\/|$)/.test(path)) {
+      headers.set("X-Robots-Tag", "noindex, nofollow, noimageindex, nosnippet");
+    }
     if (path === "/api/posts") headers.set("Content-Type", "application/json; charset=utf-8");
     return new Response(request.method === "HEAD" ? null : response.body, {
       status: response.status, statusText: response.statusText, headers,

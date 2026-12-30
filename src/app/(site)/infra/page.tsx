@@ -1,14 +1,13 @@
 import { DeliveryStatus } from "@/components/infra/DeliveryStatus";
-import type { Metadata } from "next";
 import { PageHeader } from "@/components/PageHeader";
 import { ManSection } from "@/components/Man";
-import { siteConfig } from "@/site.config";
+import { pageMetadata } from "@/lib/site-pages";
 
-export const metadata: Metadata = {
-  title: "Infra",
-  description: "Homeserver operation, release identity and the Cloudflare static fallback.",
-  alternates: { canonical: `${siteConfig.url}/infra` },
-};
+export const metadata = pageMetadata(
+  "/infra",
+  "Homelab",
+  "Homeserver operation, release identity and the Cloudflare static fallback."
+);
 
 export default function InfraPage() {
   return (
