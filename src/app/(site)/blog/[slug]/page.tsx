@@ -7,6 +7,7 @@ import { getViewCount } from "@/lib/views";
 import { ManPrompt } from "@/components/Man";
 import { ViewCounter } from "@/components/ViewCounter";
 
+import { pageMetadata } from "@/lib/site-pages";
 import { siteConfig } from "@/site.config";
 
 export function generateStaticParams() {
@@ -31,19 +32,18 @@ export async function generateMetadata({
     const languages: Record<string, string> = {
       [post.lang === "tr" ? "tr" : "en"]: `${siteConfig.url}/blog/${slug}`,
     };
-    if (translation) {
+    if (translation && !translation.draft) {
       languages[translation.lang === "tr" ? "tr" : "en"] = `${siteConfig.url}/blog/${translation.slug}`;
     }
 
+    const page = pageMetadata(`/blog/${slug}`, post.title, post.summary, post.lang);
     return {
-      title: post.title,
-      description: post.summary,
-      alternates: {
-        canonical: `${siteConfig.url}/blog/${slug}`,
-        languages,
-      },
+      ...page,
+      alternates: { ...page.alternates, languages },
       openGraph: {
-        locale: post.lang === "tr" ? "tr_TR" : "en_US",
+        ...page.openGraph,
+        type: "article",
+        publishedTime: post.date,
       },
     };
   } catch {

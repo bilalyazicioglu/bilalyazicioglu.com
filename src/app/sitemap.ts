@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/site.config";
+import { languageUrls, translatedPages } from "@/lib/site-pages";
 import { getAllPosts } from "@/lib/blog";
 import { headers } from "next/headers";
 import { TINCAN_URL, isTincanHost } from "@/lib/tincan-host";
@@ -14,30 +15,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Main static pages
   const staticPages: MetadataRoute.Sitemap = [
-    {
-      url: `${baseUrl}`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/about`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/projects`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/open-source`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
+    ...translatedPages.flatMap((path) => {
+      const languages = languageUrls(path);
+      return Object.values(languages).map((url): MetadataRoute.Sitemap[number] => ({
+        url,
+        alternates: { languages },
+        changeFrequency: path === "/about" ? "monthly" : "weekly",
+        priority: path === "/" ? 1 : 0.8,
+      }));
+    }),
     {
       url: `${baseUrl}/offline`,
       lastModified: new Date(),

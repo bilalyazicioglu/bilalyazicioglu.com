@@ -14,7 +14,8 @@
 
 import type { Project } from "@/lib/projects";
 import type { ResolvedTheme, Theme } from "@/components/ThemeProvider";
-import { siteConfig } from "@/site.config";
+import { profile, siteConfig, type Lang } from "@/site.config";
+import { pagePath } from "@/lib/site-pages";
 
 export type PostSummary = {
   slug: string;
@@ -49,6 +50,7 @@ export type CommandResult = {
 };
 
 export type CommandContext = {
+  lang: Lang;
   posts: PostSummary[];
   postsLoading: boolean;
   projects: Project[];
@@ -66,8 +68,8 @@ type Command = {
 const PAGES = [
   { name: "home", href: "/", about: "Landing page" },
   { name: "about", href: "/about", about: "Who I am, CV, experience" },
-  { name: "projects", href: "/projects", about: "Everything I have shipped" },
-  { name: "open-source", href: "/open-source", about: "Patches and pull requests" },
+  { name: "projects", href: "/projects", about: "Projects and older work" },
+  { name: "open-source", href: "/open-source", about: "Patches, reviews and pull requests" },
   { name: "blog", href: "/blog", about: "Writing" },
   { name: "offline", href: "/offline", about: "Places I have been, books I have read" },
   { name: "infra", href: "/infra", about: "Live stats from the machine serving this site" },
@@ -104,7 +106,7 @@ const ls: Command = {
       return {
         lines: ctx.projects.map((project) =>
           line(
-            `  ${pad(project.slug, 20)}${project.category === "Private" ? "private" : "open source"}`
+            `  ${pad(project.slug, 22)}${project.category.toLowerCase()}${project.older ? " · older" : ""}`
           )
         ),
       };
@@ -146,9 +148,10 @@ const open: Command = {
 
     const page = PAGES.find((candidate) => candidate.name === target);
     if (page) {
+      const href = pagePath(page.href, ctx.lang);
       return {
-        lines: [line(`opening ${page.href}…`, "muted")],
-        intent: { kind: "navigate", href: page.href },
+        lines: [line(`opening ${href}…`, "muted")],
+        intent: { kind: "navigate", href },
       };
     }
 
@@ -162,14 +165,8 @@ const open: Command = {
 
     const project = ctx.projects.find((candidate) => candidate.slug === target);
     if (project) {
-      if (!project.href) {
-        return {
-          lines: [line(`${project.name} is private — no public repository`, "muted")],
-        };
-      }
       return {
         lines: [line(`opening ${project.href}…`, "muted")],
-        // tincan has its own page on this site; everything else is a repository.
         intent: { kind: "navigate", href: project.href, external: /^https?:\/\//.test(project.href) },
       };
     }
@@ -182,10 +179,10 @@ const cat: Command = {
   name: "cat",
   summary: "Print about, cv or contact",
   usage: "cat <about|cv|contact>",
-  run: (args) => {
+  run: (args, ctx) => {
     const target = (args[0] ?? "").toLowerCase();
 
-    if (target === "about") return { lines: [line(siteConfig.bio)] };
+    if (target === "about") return { lines: [line(profile[ctx.lang].bio)] };
 
     if (target === "cv" || target === "resume") {
       return {
@@ -212,10 +209,10 @@ const cat: Command = {
 const whoami: Command = {
   name: "whoami",
   summary: "One line about me",
-  run: () => ({
+  run: (_args, ctx) => ({
     lines: [
-      line(`${siteConfig.name} — ${siteConfig.role}`),
-      line(`${siteConfig.location} · ${siteConfig.availability}`, "muted"),
+      line(`${siteConfig.name} — ${profile[ctx.lang].role}`),
+      line(ctx.lang === "tr" ? "İstanbul, TR" : siteConfig.location, "muted"),
     ],
   }),
 };
@@ -236,7 +233,7 @@ const neofetch: Command = {
     const facts = [
       `${siteConfig.name.toLowerCase().replace(/\s+/g, "")}@web`,
       "-".repeat(22),
-      `role     ${siteConfig.role}`,
+      `role     ${profile[ctx.lang].role}`,
       `location ${siteConfig.location}`,
       "stack    Next.js 16 · TypeScript · Tailwind 4",
       `projects ${ctx.projects.length}`,

@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { projects } from "@/lib/projects";
+import { usePathname, useRouter } from "next/navigation";
+import { projectsFor } from "@/lib/projects";
+import { pageLanguage } from "@/lib/site-pages";
 import { useTheme } from "@/components/ThemeProvider";
 import { renderBanner, renderImage } from "./ascii";
 import {
@@ -39,6 +40,7 @@ const TONE_CLASS: Record<string, string> = {
  */
 export function Terminal({ onClose }: { onClose: () => void }) {
   const router = useRouter();
+  const lang = pageLanguage(usePathname());
   const { theme, resolvedTheme, setTheme } = useTheme();
   const [lines, setLines] = useState<OutputLine[]>(() => welcomeLines());
   const [value, setValue] = useState("");
@@ -61,8 +63,8 @@ export function Terminal({ onClose }: { onClose: () => void }) {
   const blockId = useRef(0);
 
   const ctx: CommandContext = useMemo(
-    () => ({ posts, postsLoading, projects, theme, resolvedTheme }),
-    [posts, postsLoading, theme, resolvedTheme]
+    () => ({ posts, postsLoading, projects: projectsFor(lang), lang, theme, resolvedTheme }),
+    [posts, postsLoading, lang, theme, resolvedTheme]
   );
 
   useEffect(() => {

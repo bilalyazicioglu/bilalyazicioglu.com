@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   STAR_RETRY_INTERVAL_MS,
   STAR_SYNC_INTERVAL_MS,
@@ -44,20 +44,35 @@ describe("github star sync scheduler", () => {
     expect(STAR_RETRY_INTERVAL_MS).toBe(10 * 60 * 1000);
   });
 
-  it("returns a finite positive star count from getTincanStars()", async () => {
-    const stars = await getTincanStars();
-    expect(typeof stars).toBe("number");
-    expect(Number.isFinite(stars)).toBe(true);
-    expect(stars).toBeGreaterThan(0);
+  afterEach(() => vi.unstubAllGlobals());
+
+  function useCache(stars: number, updatedAt: number) {
+    // The scheduler shares this state across route bundles. Keep these tests offline.
+    vi.stubGlobal("__tincanStarState", {
+      cache: { stars, updatedAt },
+      schedulerStarted: true,
+      timer: null,
+      inflight: null,
+    });
+  }
+
+  it("omits stars until the first successful sync", async () => {
+    useCache(0, 0);
+    expect(await getTincanStars()).toBeNull();
+    const projects = await getProjectsWithLiveStars();
+    expect(projects.flatMap((p) => p.stats).some((s) => s.label === "Stars")).toBe(false);
   });
 
-  it("populates live stars in getProjectsWithLiveStars()", async () => {
-    const projects = await getProjectsWithLiveStars();
-    const tincan = projects.find((p) => p.slug === "tincan");
-    expect(tincan).toBeDefined();
-
-    const starStat = tincan?.stats.find((s) => s.label === "Stars");
-    expect(starStat).toBeDefined();
-    expect(Number(starStat?.value)).toBeGreaterThan(0);
+  it.each([0, 42])("uses the actual cached count of %d once in each language", async (stars) => {
+    useCache(stars, Date.now());
+    expect(await getTincanStars()).toBe(stars);
+    for (const lang of ["en", "tr"] as const) {
+      const projects = await getProjectsWithLiveStars(lang);
+      const label = lang === "tr" ? "Yıldız" : "Stars";
+      const stats = projects.flatMap((p) => p.stats).filter((s) => s.label === label);
+      expect(stats).toEqual([{ label, value: String(stars) }]);
+      expect(projects[0].slug).toBe("tincan");
+      expect(projects[0].stats).toContainEqual(stats[0]);
+    }
   });
 });

@@ -9,15 +9,18 @@
 
 import type { InfraData, Series } from "@/lib/infra-types";
 import type { PostMeta } from "@/lib/blog";
-import { kernelCommit, kernelPatches, mergedPullRequests, pullRequest } from "@/lib/contributions";
-import type { Project } from "@/lib/projects";
+import {
+  githubReview, kernelCommit, kernelReviews, lore, loreSearch, mainlinePatches,
+  mergedPullRequests, pullRequest,
+} from "@/lib/contributions";
+import { homeProjects, listedProjects, type Project } from "@/lib/projects";
 import type { OfflineData } from "@/lib/offline/data";
 import provinces from "@/lib/offline/turkey-provinces.json";
 import { byCountry, progressBar, shelve, tally, trips } from "@/lib/offline/shelf";
 import { TINCAN_INSTALL } from "@/lib/tincan-install";
 import { TINCAN_URL } from "@/lib/tincan-host";
 import { formatAgo, formatBytes, formatNumber } from "@/components/infra/format";
-import { siteConfig } from "@/site.config";
+import { profile, siteConfig, type Lang } from "@/site.config";
 
 const WIDTH = 76;
 const INDENT = "  ";
@@ -119,8 +122,8 @@ const bare = (href: string) => new URL(href, siteConfig.url).href.replace(/^http
 
 const MORE = [
   [SITE, "home"],
-  [`${SITE}/projects`, "everything I have shipped"],
-  [`${SITE}/open-source`, "patches and pull requests"],
+  [`${SITE}/projects`, "projects and older work"],
+  [`${SITE}/open-source`, "patches, reviews and pull requests"],
   [`${SITE}/blog`, "writing"],
   [`${SITE}/infra`, "the machine answering you, live"],
   [`${SITE}/offline`, "places I have been, books I have read"],
@@ -169,14 +172,10 @@ function truncate(text: string, width: number): string {
   return text.length <= width ? text : `${text.slice(0, width - 1).trimEnd()}…`;
 }
 
-/** Translated posts once each, in English when there is an English copy. */
-export function oneLanguage(posts: PostMeta[]): PostMeta[] {
-  const english = new Set(posts.filter((post) => post.lang === "en" && post.translationKey).map((post) => post.translationKey));
-  return posts.filter((post) => post.lang === "en" || !english.has(post.translationKey));
-}
-
-export function firstSentence(text: string): string {
-  return text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text;
+/** Prefer the requested translation, keeping posts written in only one language. */
+export function oneLanguage(posts: PostMeta[], lang: Lang = "en"): PostMeta[] {
+  const preferred = new Set(posts.filter((post) => post.lang === lang && post.translationKey).map((post) => post.translationKey));
+  return posts.filter((post) => post.lang === lang || !preferred.has(post.translationKey));
 }
 
 export function renderHome(
@@ -191,23 +190,31 @@ export function renderHome(
       { text: "" },
       { text: siteConfig.name, paint: p.bold },
       { text: siteConfig.role },
-      { text: `${siteConfig.location} · ${siteConfig.availability}`, paint: p.dim },
+      { text: siteConfig.location, paint: p.dim },
       { text: "" },
     ]),
   ];
 
-  lines.push(...heading(p, "What I build"));
-  // The home page features the first three, so the terminal does too.
-  for (const project of data.projects.slice(0, 3)) {
-    const meta = [project.private ? "private" : "open source", ...project.badges.filter((b) => b !== "Featured")];
-    lines.push(`${INDENT}${p.bold(pad(project.name, 14))}${p.dim(meta.join(" · ").toLowerCase())}`);
-    lines.push(...paragraph(project.short ?? firstSentence(project.description), INDENT + " ".repeat(14)));
-    if (project.href) lines.push(`${INDENT}${" ".repeat(14)}${p.accent(bare(project.href))}`);
-    lines.push("");
-  }
-  lines.push(`${INDENT}${p.dim(`and ${data.projects.length - 3} more →`)} ${p.accent(`curl ${SITE}/projects`)}`);
+  lines.push(...heading(p, "Description"), ...paragraph(siteConfig.bio));
+  lines.push(...heading(p, "Upstream"), ...paragraph(profile.en.upstream));
+  lines.push(`${INDENT}${p.accent(`curl ${SITE}/open-source`)}`);
 
-  lines.push(...heading(p, "Served from"));
+  lines.push(...heading(p, "Projects"));
+  for (const project of homeProjects(data.projects)) {
+    lines.push(`${INDENT}${p.bold(project.name)}  ${p.accent(bare(project.href))}`);
+    lines.push(...paragraph(project.short ?? project.description, "    "), "");
+  }
+  lines.push(`${INDENT}${p.dim("all projects →")} ${p.accent(`curl ${SITE}/projects`)}`);
+
+  if (data.posts.length) {
+    lines.push(...heading(p, "Writing"));
+    for (const post of oneLanguage(data.posts).slice(0, 5)) {
+      lines.push(`${INDENT}${p.dim(post.date.slice(0, 10))}  ${truncate(post.title, WIDTH - 12)}`);
+    }
+    lines.push("", `${INDENT}${p.dim("all posts →")} ${p.accent(`curl ${SITE}/blog`)}`);
+  }
+
+  lines.push(...heading(p, "Host"));
   const cpu = infra.specs.cpuModel ? `an ${infra.specs.cpuModel}` : "a small machine";
   lines.push(
     ...paragraph(
@@ -220,15 +227,7 @@ export function renderHome(
   if (build) lines.push(build);
   lines.push("", `${INDENT}${p.dim("details →")} ${p.accent(`curl ${SITE}/infra`)}`);
 
-  if (data.posts.length) {
-    lines.push(...heading(p, "Latest writing"));
-    for (const post of oneLanguage(data.posts).slice(0, 5)) {
-      lines.push(`${INDENT}${p.dim(post.date.slice(0, 10))}  ${truncate(post.title, WIDTH - 12)}`);
-    }
-    lines.push("", `${INDENT}${p.dim("all posts →")} ${p.accent(`curl ${SITE}/blog`)}`);
-  }
-
-  lines.push(...heading(p, "Contact"));
+  lines.push(...heading(p, "See also"));
   lines.push(`${INDENT}${pad("email", 10)}${p.accent(siteConfig.email)}`);
   for (const social of siteConfig.socials.filter((s) => !s.href.startsWith("mailto:"))) {
     lines.push(`${INDENT}${pad(social.label.toLowerCase(), 10)}${p.accent(bare(social.href))}`);
@@ -344,15 +343,22 @@ export function renderInfra(infra: InfraData, { color, now, colo }: RenderOption
 
 export function renderProjects(projects: Project[], { color }: RenderOptions): string {
   const p = palette(color);
-  const lines = ["", `${INDENT}${p.heading("PROJECTS")}  ${p.dim(`${projects.length} of them`)}`];
-  for (const project of projects) {
-    const meta = [project.private ? "private" : "open source", ...project.badges.filter((b) => b !== "Featured")];
-    lines.push("", `${INDENT}${p.bold(project.name)}  ${p.dim(meta.join(" · ").toLowerCase())}`);
-    lines.push(...paragraph(project.description, INDENT + "  "));
+  const lines = heading(p, "Projects");
+  const items = listedProjects(projects);
+  for (const project of items.filter((project) => !project.older)) {
+    lines.push(`${INDENT}${p.bold(project.name)}  ${p.dim(project.category.toLowerCase())}`);
+    lines.push(...paragraph(project.description, "    "));
     const stats = project.stats.map((s) => `${s.label.toLowerCase()} ${s.value}`).join("  ·  ");
-    lines.push(...paragraph(stats, INDENT + "  ", p.dim));
-    const links = [project.href, project.repo].filter((h): h is string => Boolean(h)).map(bare);
-    if (links.length) lines.push(`${INDENT}  ${links.map((l) => p.accent(l)).join("  ")}`);
+    lines.push(...paragraph(stats, "    ", p.dim));
+    for (const href of [project.href, project.repo]) {
+      if (href) lines.push(`    ${p.accent(bare(href))}`);
+    }
+    lines.push("");
+  }
+  const older = items.filter((project) => project.older);
+  if (older.length) lines.push(...heading(p, "Older projects"));
+  for (const project of older) {
+    lines.push(`${INDENT}${p.bold(project.name)}  ${p.accent(bare(project.href))}`);
   }
   return finish([...lines, ...footer(p, `${siteConfig.url}/projects`)]);
 }
@@ -360,22 +366,23 @@ export function renderProjects(projects: Project[], { color }: RenderOptions): s
 export function renderOpenSource({ color }: RenderOptions): string {
   const p = palette(color);
   const lines = heading(p, "Linux kernel");
-  for (const { tree, repository, patches } of kernelPatches) {
-    lines.push(`${INDENT}${p.bold(tree)}  ${p.dim("accepted")}`);
-    for (const patch of patches) {
-      lines.push(...paragraph(patch.title, "    ", p.bold));
-      lines.push(...paragraph(patch.summary, "    "));
-      lines.push(...paragraph(patch.test, "    ", p.dim));
-      lines.push(`    ${p.accent(kernelCommit(repository, patch.sha))}`, "");
-    }
+  for (const { sha, title } of mainlinePatches) {
+    lines.push(...paragraph(title, INDENT, p.bold), `    ${p.accent(kernelCommit(sha))}`);
   }
+  lines.push("", `${INDENT}${p.dim("Patches under review")}`, `    ${p.accent(loreSearch)}`);
+
+  lines.push(...heading(p, "Reviews and testing"));
+  for (const { role, title, message } of kernelReviews) {
+    lines.push(...paragraph(`${role} · ${title}`, INDENT, p.bold), `    ${p.accent(bare(lore(message)))}`);
+  }
+  lines.push(`${INDENT}${p.bold(githubReview.title)}`, `    ${p.accent(githubReview.href.split("#")[0])}`);
 
   lines.push(...heading(p, "Merged pull requests"));
   for (const { name, repo, pulls } of mergedPullRequests) {
     lines.push(INDENT + p.bold(name));
-    for (const { number, summary } of pulls) {
-      lines.push(...paragraph(summary, "    "));
-      lines.push(`    ${p.accent(pullRequest(repo, number))}`);
+    for (const pull of pulls) {
+      lines.push(...paragraph(pull.en, "    "));
+      lines.push(`    ${p.accent(pullRequest(repo, pull.number))}`);
     }
     lines.push("");
   }
