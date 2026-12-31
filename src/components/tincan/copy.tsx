@@ -14,7 +14,7 @@ import { TINCAN_URL } from "@/lib/tincan-host";
 export type Lang = "en" | "tr";
 
 export const REPO = "https://github.com/bilalyazicioglu/tincan-cli";
-export const TINCAN_VERSION = "0.4.3";
+export const TINCAN_VERSION = "0.4.4";
 
 export const PAGES: Record<Lang, string> = {
   en: TINCAN_URL,
