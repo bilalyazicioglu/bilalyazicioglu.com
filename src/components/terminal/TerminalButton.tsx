@@ -36,7 +36,7 @@ export function TerminalButton({
       <span aria-hidden>&gt;_</span>
       {labelled && (
         <>
-          <span aria-hidden>
+          <span aria-hidden className="hidden min-[500px]:inline">
             terminal
           </span>
           <kbd

@@ -3,6 +3,8 @@ import { Silkscreen, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider, themeScript } from "@/components/ThemeProvider";
 import { siteConfig } from "@/site.config";
+import { pageMetadata } from "@/lib/site-pages";
+import { skills } from "@/lib/resume";
 
 const silkscreen = Silkscreen({
   variable: "--font-silkscreen",
@@ -30,14 +32,11 @@ const plexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
-  alternates: {
-    canonical: siteConfig.url,
-  },
+  ...pageMetadata("/", siteConfig.role, siteConfig.bio),
   title: {
     default: `${siteConfig.name} — ${siteConfig.role}`,
     template: `%s — ${siteConfig.name}`,
   },
-  description: siteConfig.bio,
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
@@ -53,48 +52,18 @@ export const metadata: Metadata = {
   keywords: [
     siteConfig.name,
     ...siteConfig.alternateNames,
-    "Ahmet Bilal Yazıcıoğlu kimdir",
-    "Bilal Yazıcıoğlu kimdir",
-    "Bilal Yazıcıoğlu yazılımcı",
-    "Bilal Yazıcıoğlu Marmara Üniversitesi",
-    "Bilal Yazıcıoğlu ARpoly",
-    "Bilal Yazıcıoğlu tincan",
-    "Bilal Yazıcıoğlu basketbol",
-    "Ahmet Bilal Yazıcıoğlu FIBA",
-    "Computer Engineering",
-    "Business Administration",
-    "Marmara University",
-    "Universidad de Oviedo",
-    "Rust developer",
-    "Distributed Systems",
-    "Portfolio",
-    "Blog",
+    "Linux kernel",
+    "Linux çekirdeği",
+    "Systems programming",
+    "Sistem programlama",
+    "Open source",
+    "tincan",
+    "Rust",
+    "C",
+    "Go",
   ],
   authors: [{ name: siteConfig.name, url: siteConfig.url }],
   creator: siteConfig.name,
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    alternateLocale: ["tr_TR"],
-    url: siteConfig.url,
-    title: `${siteConfig.name} — ${siteConfig.role}`,
-    description: siteConfig.bio,
-    siteName: siteConfig.name,
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: `${siteConfig.name} — ${siteConfig.role}`,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${siteConfig.name} — ${siteConfig.role}`,
-    description: siteConfig.bio,
-    images: ["/og-image.png"],
-  },
 };
 
 const personJsonLd = {
@@ -105,64 +74,12 @@ const personJsonLd = {
   alternateName: siteConfig.alternateNames,
   url: siteConfig.url,
   image: `${siteConfig.url}/icon-512.png`,
-  jobTitle: siteConfig.role,
   description: siteConfig.bio,
-  disambiguatingDescription:
-    "Ahmet Bilal Yazıcıoğlu (Bilal Yazıcıoğlu) is a Turkish software engineer, computer engineering and business administration student at Marmara University (and Erasmus alumnus at Universidad de Oviedo), creator of ARpoly and tincan-cli, and a competitive basketball player registered in FIBA 3x3.",
   knowsLanguage: ["en", "tr", "es"],
   email: siteConfig.email,
-  sameAs: [
-    "https://github.com/bilalyazicioglu",
-    "https://www.linkedin.com/in/bilal-yazicioglu/",
-    "https://play.fiba3x3.com/players/search?q=Ahmet%20Bilal%20Yazicioglu",
-    "https://www.npmjs.com/package/@arpoly/react",
-    "https://github.com/bilalyazicioglu/tincan-cli",
-    "https://github.com/bilalyazicioglu/bilalyazicioglu.com",
-  ],
-  memberOf: [
-    {
-      "@type": "SportsTeam",
-      name: "Marmara University Basketball Team",
-    },
-    {
-      "@type": "SportsTeam",
-      name: "Universidad de Oviedo Basketball Team",
-    },
-  ],
-  hasOccupation: {
-    "@type": "Occupation",
-    name: "Software Engineer",
-    occupationalCategory: "15-1252.00",
-    skills: "Rust, TypeScript, Next.js, QUIC, P2P Networks, Distributed Systems, Docker, Go, Java",
-  },
-  knowsAbout: [
-    "Rust",
-    "TypeScript",
-    "Next.js",
-    "Peer-to-Peer Networks",
-    "QUIC Protocol",
-    "Distributed Systems",
-    "Augmented Reality",
-    "Three.js",
-    "Docker",
-    "Go",
-    "Java",
-    "Spring Boot",
-    "Observability",
-    "Prometheus",
-    "Grafana",
-    "Computer Engineering",
-  ],
-  alumniOf: [
-    {
-      "@type": "EducationalOrganization",
-      name: "Marmara University",
-    },
-    {
-      "@type": "EducationalOrganization",
-      name: "Universidad de Oviedo",
-    },
-  ],
+  sameAs: siteConfig.socials.filter((social) => social.href.startsWith("https://")).map((social) => social.href),
+  knowsAbout: ["Linux kernel", "Systems programming", ...Object.values(skills).flat()],
+  affiliation: { "@type": "CollegeOrUniversity", name: "Marmara University" },
 };
 
 const webSiteJsonLd = {
@@ -172,6 +89,7 @@ const webSiteJsonLd = {
   name: siteConfig.name,
   url: siteConfig.url,
   image: `${siteConfig.url}/og-image.png`,
+  inLanguage: ["en", "tr"],
 };
 
 const profilePageJsonLd = {

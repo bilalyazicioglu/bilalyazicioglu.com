@@ -3,13 +3,14 @@
 import { useRef } from "react";
 import { useTerminal } from "./TerminalProvider";
 import { useShortcutLabel } from "./shortcut";
+import type { Lang } from "@/site.config";
 
 /**
  * The last line of the home page's man page: the prompt it returns to, which
  * really does open the terminal. One blinking caret is the only thing on the
  * page that moves, and it holds still for anyone who has asked for less motion.
  */
-export function HeroPrompt() {
+export function HeroPrompt({ lang }: { lang: Lang }) {
   const { open } = useTerminal();
   const ref = useRef<HTMLButtonElement>(null);
   const key = useShortcutLabel();
@@ -27,10 +28,10 @@ export function HeroPrompt() {
       </span>
       <span aria-hidden className="hero-caret inline-block h-[1.05em] w-[0.6em] translate-y-[0.15em] bg-ink/70" />
       <span className="underline decoration-ink/20 underline-offset-4 transition-colors group-hover:decoration-accent">
-        Open the terminal
+        {lang === "tr" ? "Terminali aç" : "Open the terminal"}
       </span>
       <span className="hidden text-ink/40 sm:inline">
-        or press <kbd className="rounded-[3px] border border-ink/20 px-1 font-terminal text-[11px]">{key}</kbd>
+        {lang === "tr" ? "veya" : "or press"} <kbd className="rounded-[3px] border border-ink/20 px-1 font-terminal text-[11px]">{key}</kbd>
       </span>
     </button>
   );

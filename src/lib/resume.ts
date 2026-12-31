@@ -1,100 +1,46 @@
-export type ExperienceItem = {
-  org: string;
-  role: string;
-  place: string;
-  period: string;
-  bullets: string[];
-};
+import type { Lang } from "@/site.config";
 
-export type EducationItem = {
-  school: string;
-  program: string;
-  place: string;
-  period: string;
-};
-
-export type LeadershipItem = {
-  org: string;
-  role: string;
-  place: string;
-  period: string;
-  bullet: string;
-};
-
-export const experience: ExperienceItem[] = [
-  {
-    org: "Software Architecture Project (yovi_en1b)",
-    role: "Developer / Architect",
-    place: "Academic",
-    period: "2026",
-    bullets: [
-      "Engineered a multi-service platform featuring a hexagonal game engine implemented in Rust, focusing on decoupled design and maintainability.",
-      "Designed and deployed a microservices architecture using Docker, ensuring scalability and high availability across services.",
-      "Implemented GitHub Actions pipelines to automate testing and deployment, adhering to arc42 documentation standards.",
+export function resume(lang: Lang) {
+  const tr = lang === "tr";
+  return {
+    experience: [
+      {
+        org: "Kombi Klima Shop",
+        role: tr ? "Yazılım geliştirici stajyeri" : "Software developer intern",
+        place: tr ? "İstanbul" : "Istanbul, TR",
+        period: "2025",
+        description: tr
+          ? "Java ve Spring Boot ile e-ticaret uygulamasının sipariş işleme kodunu geliştirdim. Stok takibini SQL ile otomatikleştirdim."
+          : "I worked on order processing in the shop’s Java and Spring Boot backend and automated inventory tracking with SQL.",
+      },
     ],
-  },
-  {
-    org: "Kombi Klima Shop",
-    role: "Software Developer Intern",
-    place: "Istanbul, TR",
-    period: "2025",
-    bullets: [
-      "Enhanced an e-commerce backend with Java/Spring Boot, improving system performance and user-facing features.",
-      "Developed a SQL-based stock automation system, reducing manual tracking errors significantly.",
+    education: [
+      {
+        school: tr ? "Marmara Üniversitesi" : "Marmara University",
+        program: tr ? "Bilgisayar Mühendisliği, lisans" : "BSc in Computer Engineering",
+        place: tr ? "İstanbul" : "Istanbul, TR",
+        period: tr ? "2024 – devam ediyor" : "2024 – present",
+      },
+      {
+        school: tr ? "Marmara Üniversitesi" : "Marmara University",
+        program: tr ? "İşletme, yandal" : "Minor in Business Administration",
+        place: tr ? "İstanbul" : "Istanbul, TR",
+        period: tr ? "2025 – devam ediyor" : "2025 – present",
+      },
+      {
+        school: "Universidad de Oviedo",
+        program: tr ? "Erasmus+ değişim dönemi, Bilgisayar Bilimleri" : "Erasmus+ exchange in Computer Science",
+        place: tr ? "Oviedo, İspanya" : "Oviedo, Spain",
+        period: "2026",
+      },
     ],
-  },
-];
+    skills: {
+      [tr ? "Diller" : "Languages"]: ["C", "Rust", "Go"],
+      [tr ? "Sistemler ve ağ" : "Systems & networking"]: ["Linux", "TCP/IP", "QUIC", "P2P"],
+      [tr ? "Hata ayıklama" : "Systems debugging"]: ["KASAN", "kmemleak", "lockdep", "sparse"],
+      [tr ? "Altyapı" : "Infrastructure"]: ["Docker", "Prometheus", "Grafana", "Loki"],
+    },
+  };
+}
 
-export const education: EducationItem[] = [
-  {
-    school: "Marmara University",
-    program: "BS in Computer Engineering (GPA 3.34/4.0)",
-    place: "Istanbul, TR",
-    period: "2024 – 2028",
-  },
-  {
-    school: "Marmara University",
-    program: "Minor in Business Administration",
-    place: "Istanbul, TR",
-    period: "2025 – 2028",
-  },
-  {
-    school: "Universidad de Oviedo",
-    program: "Erasmus+ Exchange Student, Computer Science",
-    place: "Oviedo, ES",
-    period: "2026",
-  },
-];
-
-export const leadership: LeadershipItem[] = [
-  {
-    org: "Tuta — Open Source",
-    role: "Localization Translator",
-    place: "Remote",
-    period: "Present",
-    bullet: "Contributing translations to an open-source, privacy-first email and calendar client.",
-  },
-  {
-    org: "Universidad de Oviedo Basketball Team",
-    role: "Team Athlete",
-    place: "Oviedo, ES",
-    period: "2026",
-    bullet: "Represented the university in competitive matches, demonstrating cross-cultural communication and adaptability in a multinational sports environment.",
-  },
-  {
-    org: "Marmara University Basketball Team",
-    role: "Team Athlete",
-    place: "Istanbul, TR",
-    period: "Present",
-    bullet: "Active member applying 10+ years of competitive sports discipline to agile teamwork in engineering projects.",
-  },
-];
-
-export const skills = {
-  Languages: ["Rust", "Go", "Java", "Python", "C", "SQL", "TypeScript", "JavaScript"],
-  "Systems & Networking": ["Linux", "TCP/IP", "DNS", "HTTP/TLS", "QUIC", "P2P Networking", "SSH"],
-  "Infrastructure & Observability": ["Docker", "GitHub Actions", "Nginx", "Cloudflare", "Tailscale", "Prometheus", "Grafana", "Loki"],
-  "Backend & Data": ["Spring Boot", "Node.js/Express", "REST APIs", "PostgreSQL", "MySQL", "MongoDB", "Redis"],
-  Web: ["React", "Next.js", "Three.js"],
-  "Spoken Languages": ["Turkish (Native)", "English (Proficient)", "Spanish (Elementary)"],
-};
+export const { skills, education } = resume("en");

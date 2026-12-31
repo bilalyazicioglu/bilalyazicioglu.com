@@ -1,18 +1,15 @@
-import type { Metadata } from "next";
 import { PageHeader } from "@/components/PageHeader";
 import { BlogList } from "@/components/BlogList";
 import { getAllPosts } from "@/lib/blog";
-import { siteConfig } from "@/site.config";
+import { pageMetadata } from "@/lib/site-pages";
 
 export const dynamic = "force-static";
 
-export const metadata: Metadata = {
-  title: "Blog",
-  description: "Notes on engineering, design, and process.",
-  alternates: {
-    canonical: `${siteConfig.url}/blog`,
-  },
-};
+export const metadata = pageMetadata(
+  "/blog",
+  "Blog",
+  "Notes in English and Turkish on Linux, Rust, self-hosting and things I build and read."
+);
 
 export default function BlogPage() {
   const posts = getAllPosts().map((post) => ({
@@ -23,7 +20,7 @@ export default function BlogPage() {
   return (
     <div className="font-ui text-[15px] leading-[1.75]">
       <PageHeader name="blog" section={1} kind="User Commands" summary="notes on engineering and the things I build">
-        <p>Notes on engineering, design and the process behind the things I build, in English and Turkish.</p>
+        <p>I write in English and Turkish about systems software, running this site and whatever else I’m reading or building.</p>
       </PageHeader>
       <BlogList posts={posts} />
     </div>

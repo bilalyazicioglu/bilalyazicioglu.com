@@ -1,13 +1,13 @@
 # tincan — full reference
 
-> Serverless peer-to-peer voice and text chat for the terminal, written in Rust by Ahmet Bilal Yazıcıoğlu. Open source under the MIT license. Version 0.4.3.
+> Serverless peer-to-peer voice and text chat for the terminal, written in Rust by Bilal Yazıcıoğlu. Open source under the MIT license. Version 0.4.3.
 
 - Project page: https://tincan.rs (Turkish: https://tincan.rs/tr)
 - Source: https://github.com/bilalyazicioglu/tincan-cli
 - crates.io: https://crates.io/crates/tincan-chat
 - npm: https://www.npmjs.com/package/tincan-cli
 - Names: one program, installed as `tincan` from Homebrew, `tincan-chat` from crates.io and `tincan-cli` from npm; the command is `tincan` everywhere. Unrelated to the Tin Can API (xAPI) used in e-learning.
-- Author: Ahmet Bilal Yazıcıoğlu (https://bilalyazicioglu.com)
+- Author: Bilal Yazıcıoğlu (https://bilalyazicioglu.com)
 
 ## What it is
 

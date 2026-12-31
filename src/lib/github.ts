@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import https from "node:https";
 import path from "node:path";
-import { projects, type Project } from "./projects";
+import { projectsFor, type Project } from "./projects";
+import type { Lang } from "@/site.config";
 
 const TINCAN_REPO = "bilalyazicioglu/tincan-cli";
-export const TINCAN_FALLBACK_STARS = 126;
 
 /** Check and refresh stars every 1 hour. */
 export const STAR_SYNC_INTERVAL_MS = 60 * 60 * 1000;
@@ -190,7 +190,8 @@ function ensureLoaded(): StarCacheData {
     if (disk) {
       state.cache = disk;
     } else {
-      state.cache = { stars: TINCAN_FALLBACK_STARS, updatedAt: 0 };
+      // A timestamp of zero means we have never received a count.
+      state.cache = { stars: 0, updatedAt: 0 };
     }
   }
   return state.cache;
@@ -267,10 +268,9 @@ export function startStarSyncScheduler(): void {
 
 /**
  * Returns the current active GitHub star count for tincan-cli.
- * Reads from the shared memory/disk state so all routes (/, /projects, /tincan, /tincan/tr)
- * always display the exact same number.
+ * Return null on a cold start if neither GitHub nor the disk cache supplied a count.
  */
-export async function getTincanStars(): Promise<number> {
+export async function getTincanStars(): Promise<number | null> {
   const state = getState();
   const current = ensureLoaded();
 
@@ -283,25 +283,19 @@ export async function getTincanStars(): Promise<number> {
     await state.inflight;
   }
 
-  return ensureLoaded().stars;
+  const { updatedAt, stars } = ensureLoaded();
+  return updatedAt > 0 ? stars : null;
 }
 
 /**
  * Returns the projects list with tincan's Stars stat populated from the shared active count.
  */
-export async function getProjectsWithLiveStars(): Promise<Project[]> {
-  const tincanStars = await getTincanStars();
-  return projects.map((project) => {
-    if (project.slug !== "tincan") {
-      return project;
-    }
-    return {
-      ...project,
-      stats: project.stats.map((stat) =>
-        stat.label === "Stars"
-          ? { ...stat, value: String(tincanStars) }
-          : stat
-      ),
-    };
-  });
+export async function getProjectsWithLiveStars(lang: Lang = "en"): Promise<Project[]> {
+  const projects = projectsFor(lang);
+  const stars = await getTincanStars();
+  if (stars !== null) {
+    const tincan = projects.find((project) => project.slug === "tincan");
+    tincan?.stats.push({ label: lang === "tr" ? "Yıldız" : "Stars", value: String(stars) });
+  }
+  return projects;
 }

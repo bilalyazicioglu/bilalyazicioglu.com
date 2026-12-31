@@ -5,11 +5,12 @@ import matter from "gray-matter";
 
 const output = path.resolve("out");
 const read = (name) => fs.readFileSync(path.join(output, name), "utf8");
-for (const name of ["index.html", "about.html", "projects.html", "open-source.html", "blog.html", "offline.html", "infra.html", "404.html", "resume.pdf", "robots.txt", "sitemap.xml", "tincan.html", "tincan/tr.html", "tincan/robots.txt", "tincan/sitemap.xml"]) {
+for (const name of ["index.html", "about.html", "projects.html", "open-source.html", "blog.html", "offline.html", "infra.html", "404.html", "tr.html", "tr/about.html", "tr/projects.html", "tr/open-source.html", "projects/ball-balancing-robot.html", "resume.pdf", "robots.txt", "sitemap.xml", "tincan.html", "tincan/tr.html", "tincan/robots.txt", "tincan/sitemap.xml"]) {
   assert(fs.statSync(path.join(output, name)).size > 0, `Missing or empty public asset: ${name}`);
 }
 assert(read("infra.html").includes("Cloudflare Workers"));
 assert(read("index.html").includes("Cloudflare"));
+assert(read("tr.html").includes("Cloudflare"));
 const posts = JSON.parse(read("api/posts")).posts;
 for (const name of fs.readdirSync("src/content/blog").filter((name) => name.endsWith(".mdx"))) {
   const slug = name.slice(0, -4);

@@ -42,6 +42,15 @@ describe("static worker", () => {
     expect(fetchOrigin).not.toHaveBeenCalled();
   });
 
+  it("keeps the robot project and its media out of search", async () => {
+    const ASSETS = assets({ "/projects/ball-balancing-robot.html": "robot", "/ball-balancing-robot/balance.mp4": "video", "/projects.html": "projects" });
+    const robots = async (path: string) =>
+      (await worker.fetch(new Request(`https://bilalyazicioglu.com${path}`), { ASSETS })).headers.get("X-Robots-Tag");
+    expect(await robots("/projects/ball-balancing-robot")).toContain("noindex");
+    expect(await robots("/ball-balancing-robot/balance.mp4")).toContain("noindex");
+    expect(await robots("/projects")).toBeNull();
+  });
+
   it("serves HTML while keeping unknown paths as genuine 404s", async () => {
     const ASSETS = assets({ "/index.html": "home", "/blog/post.html": "article" });
     for (const [path, body] of [["/", "home"], ["/blog/post", "article"]]) {
