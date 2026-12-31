@@ -9,10 +9,12 @@
 export function ManTitle({ name, section, kind }: { name: string; section: number; kind: string }) {
   const id = `${name.toUpperCase()}(${section})`;
   return (
-    <div className="my-5 flex justify-between gap-3 font-ui text-sm text-muted">
+    <div className="my-5 flex items-center gap-3 font-ui text-sm text-muted">
       <span>{id}</span>
+      <span className="man-leader" />
       <span className="hidden sm:inline">{kind}</span>
-      <span>{id}</span>
+      <span className="man-leader hidden sm:block" />
+      <span aria-hidden className={id.length > 16 ? "hidden sm:inline" : undefined}>{id}</span>
     </div>
   );
 }
@@ -37,7 +39,13 @@ export function ManSection({
 }) {
   return (
     <section id={id} className="mt-7 scroll-mt-6">
-      <h2 className="font-ui text-[15px] font-bold tracking-[0.02em]">{title}</h2>
+      <h2 className="font-ui text-[15px] font-bold tracking-[0.02em]">
+        {id ? (
+          <a href={`#${id}`} className="man-anchor">
+            {title}<span aria-hidden className="hidden sm:inline"> #</span>
+          </a>
+        ) : title}
+      </h2>
       <div className="mt-1.5 pl-[2ch] sm:pl-[4ch]">{children}</div>
     </section>
   );

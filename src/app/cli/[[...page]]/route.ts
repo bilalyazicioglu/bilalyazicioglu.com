@@ -2,6 +2,7 @@ import { getAllPosts } from "@/lib/blog";
 import { isTerminalClient } from "@/lib/cli/client";
 import { renderBlog, renderHome, renderInfra, renderOffline, renderOpenSource, renderProjects, renderTincan } from "@/lib/cli/render";
 import { readOffline } from "@/lib/offline/store";
+import { projects } from "@/lib/projects";
 import { getProjectsWithLiveStars } from "@/lib/github";
 import { cloudflareColo, getInfra } from "@/lib/infra";
 
@@ -27,7 +28,7 @@ export async function GET(request: Request, ctx: RouteContext<"/cli/[[...page]]"
   switch (page.join("/")) {
     case "":
       body = renderHome(
-        { projects: await getProjectsWithLiveStars(), posts: getAllPosts(), infra: await getInfra() },
+        { projects, posts: getAllPosts(), infra: await getInfra() },
         options
       );
       break;

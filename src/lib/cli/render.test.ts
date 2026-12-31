@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InfraData } from "@/lib/infra-types";
 import type { PostMeta } from "@/lib/blog";
-import { projects } from "@/lib/projects";
+import { listedProjects, projects } from "@/lib/projects";
 import { oneLanguage, renderBlog, renderHome, renderInfra, renderOffline, renderOpenSource, renderProjects, renderTincan, sparkline, wrap } from "./render";
 import type { Book, Place } from "@/lib/offline/data";
 
@@ -102,6 +102,7 @@ describe("oneLanguage", () => {
   it("keeps the English copy of a translated post and every untranslated one", () => {
     const posts = [post("a-tr", "tr", "a"), post("a-en", "en", "a"), post("b-tr", "tr"), post("c-tr", "tr", "c")];
     expect(oneLanguage(posts).map((p) => p.slug)).toEqual(["a-en", "b-tr", "c-tr"]);
+    expect(oneLanguage(posts, "tr").map((p) => p.slug)).toEqual(["a-tr", "b-tr", "c-tr"]);
   });
 });
 
@@ -154,7 +155,11 @@ describe("pages", () => {
 
   it("home shows the featured projects, the live host and the running build", () => {
     const text = pages.home(plain);
-    expect(text).toContain("ARpoly");
+    expect(text).toContain("Linux and systems software");
+    expect(text).toContain("I maintain tincan");
+    expect(text).toMatch(/UPSTREAM[\s\S]*PROJECTS[\s\S]*WRITING[\s\S]*HOST/);
+    expect(text).toContain("YOVI");
+    expect(text).not.toContain("CashCard");
     expect(text).toContain("an AMD Ryzen 3 3200U");
     expect(text).toContain("cpu 12%  ·  mem 41%  ·  47°C  ·  6.5 req/min");
     expect(text).toContain("build c4ea4b2 · committed 3h 0m ago\n        fix(ci): run deploys from the checkout\n");
@@ -195,10 +200,24 @@ describe("pages", () => {
     expect(text).toContain("RUNNING BUILD");
   });
 
-  it("projects lists every project with its links", () => {
+  it("projects lists public links with a separate archive", () => {
     const text = pages.projects(plain);
-    for (const project of projects) expect(text).toContain(project.name);
+    for (const project of listedProjects(projects)) expect(text).toContain(project.name);
+    expect(text).toMatch(/tincan[\s\S]*YOVI[\s\S]*OLDER PROJECTS[\s\S]*CashCard/);
+    expect(text).not.toContain("ball-balancing-robot");
     expect(text).toContain("github.com/bilalyazicioglu/tincan-cli");
+  });
+
+  it("lists only mainline patches, then reviews, tests and merged pull requests", () => {
+    const text = pages["open-source"](plain);
+    const [mainline, rest] = text.split("REVIEWS AND TESTING");
+    expect(mainline).toContain("https://git.kernel.org/torvalds/c/d82cbb102729");
+    expect(mainline).toContain("https://lore.kernel.org/all/?q=f:");
+    expect(mainline).not.toContain("rtl2832_sdr");
+    expect(rest).not.toContain("git.kernel.org/torvalds/");
+    expect(rest).toMatch(/Reviewed-by[\s\S]*Tested-by[\s\S]*MERGED PULL REQUESTS/);
+    expect(rest).toContain("telegraf/pull/20420");
+    expect(rest).toContain("grafana-operator/pull/3044");
   });
 
   it("offline lists trips without home, provinces, current reads with progress, and recent reads", () => {

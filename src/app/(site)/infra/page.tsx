@@ -1,23 +1,19 @@
 import { DeliveryStatus } from "@/components/infra/DeliveryStatus";
-import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { PageHeader } from "@/components/PageHeader";
 import { InfraDashboard } from "@/components/infra/InfraDashboard";
 import { RequestPath } from "@/components/infra/RequestPath";
 import { ManSection } from "@/components/Man";
 import { cloudflareColo, getInfra } from "@/lib/infra";
-import { siteConfig } from "@/site.config";
+import { pageMetadata } from "@/lib/site-pages";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Infra",
-  description:
-    "Live numbers from the homeserver this site runs on: CPU, memory, temperature, traffic, services and the commit that is deployed.",
-  alternates: {
-    canonical: `${siteConfig.url}/infra`,
-  },
-};
+export const metadata = pageMetadata(
+  "/infra",
+  "Homelab",
+  "Live CPU, memory, temperature, traffic and service metrics from the server running this site in Istanbul."
+);
 
 export default async function InfraPage() {
   const [data, requestHeaders] = await Promise.all([getInfra(), headers()]);
